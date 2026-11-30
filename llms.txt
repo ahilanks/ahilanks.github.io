@@ -9,7 +9,7 @@
 
 ## Research
 
-- [Learning from Intrinsic Signals](https://github.com/ahilanks/curious-robot) (work in progress): Investigating a tabula rasa JEPA model that learns through exploratory signals like learning progress, RND, and empowerment.
+- [Learning from Intrinsic Signals](https://github.com/ahilanks/curious-robot) (work in progress): A tabula rasa JEPA model that learns through exploratory signals like learning progress, RND, and empowerment.
 
 ## Projects
 

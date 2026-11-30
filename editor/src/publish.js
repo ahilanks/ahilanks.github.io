@@ -365,13 +365,47 @@ function detailForPublish(clone, toc) {
 // closes it in place; a contents entry or any link into a group opens it too.
 function readMode() {
   var KEY = 'reading-mode'
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+  // the sliding thumb under the chosen side of the switch
+  function thumb() {
+    var sw = document.querySelector('.rmode'), on = sw && sw.querySelector('button[aria-pressed=true]'), th = sw && sw.querySelector('.rmode-thumb')
+    if (!on || !th) return
+    th.style.width = on.offsetWidth + 'px'
+    th.style.transform = 'translateX(' + (on.offsetLeft - 2) + 'px)'
+  }
+  // a block that reads the same in both views, near the top of the screen: kept where it is
+  function anchor() {
+    var main = document.querySelector('main')
+    if (!main) return null
+    var kids = main.children
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i]
+      if (k.classList.contains('detail-part') || k.classList.contains('detail-sum') || !k.getClientRects().length) continue
+      var top = k.getBoundingClientRect().top
+      if (top >= 0) return { el: k, top: top }
+    }
+    return null
+  }
   function set(m, save) {
+    var was = document.body.classList.contains('arg-only')
+    var keep = save && scrollY > 200 ? anchor() : null
     document.body.classList.toggle('arg-only', m === 'arg')
     document.querySelectorAll('.rmode button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)) })
     if (m !== 'arg') document.querySelectorAll('.detail-part.open, .detail-sum.open').forEach(function (el) { el.classList.remove('open') })
+    thumb()
     if (save) { try { localStorage.setItem(KEY, m) } catch (e) {} }
+    if (!save || was === (m === 'arg')) return
+    if (keep) scrollBy(0, keep.el.getBoundingClientRect().top - keep.top)
+    // feel the change: what just appeared settles in, the meta line's minutes tick, a tap on phones
+    if (!still) {
+      document.body.classList.remove('rm-switch')
+      void document.body.offsetWidth
+      document.body.classList.add('rm-switch')
+      clearTimeout(set.t)
+      set.t = setTimeout(function () { document.body.classList.remove('rm-switch') }, 450)
+    }
+    if (navigator.vibrate) { try { navigator.vibrate(8) } catch (e) {} }
   }
-  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
   function group(dg) { return document.querySelectorAll('[data-dg="' + dg + '"]') }
   function sumOf(dg) { return document.querySelector('.detail-sum[data-dg="' + dg + '"]') }
   function open(dg) {
@@ -405,13 +439,26 @@ function readMode() {
     var tg = t.closest && t.closest('.ds-toggle')
     if (tg) { var dg = tg.getAttribute('data-dg'); if (tg.getAttribute('aria-expanded') === 'true') close(dg); else open(dg); return }
     var a = t.closest && t.closest('a[href^="#"]')
-    if (a) reveal(a.getAttribute('href').slice(1))
+    if (!a) return
+    // Contents in Argument only: go to the section's dropdown row, but leave it closed
+    var id = a.getAttribute('href').slice(1)
+    var el = document.getElementById(id), p = el && el.closest('.detail-part')
+    if (a.closest('.toc') && p && document.body.classList.contains('arg-only') && !p.classList.contains('open')) {
+      e.preventDefault()
+      var row = sumOf(p.getAttribute('data-dg'))
+      if (row) row.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+      return
+    }
+    reveal(id)
   }, true)
   addEventListener('hashchange', function () { reveal(location.hash.slice(1)) })
+  addEventListener('resize', thumb)
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(thumb)
   var saved = null
   try { saved = localStorage.getItem(KEY) } catch (e) {}
   set(saved === 'arg' ? 'arg' : 'full', false)
   reveal(location.hash.slice(1))
+  requestAnimationFrame(function () { var sw = document.querySelector('.rmode'); if (sw) sw.classList.add('ready') })
 }
 
 // Rewrite every data-URI <img> under `root` to <mediaPrefix><prefix>-<hash12>.<ext>, pushing
@@ -1737,7 +1784,8 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
       '          var active = 0;\n' +
       '          for (var i = 0; i < items.length; i++) {\n' +
       '            var h = document.getElementById(items[i].getAttribute("href").slice(1));\n' +
-      '            if (h && h.getClientRects().length && h.getBoundingClientRect().top <= line - 4) active = i;\n' + // a hidden (Argument only) section is skipped
+      '            if (h && !h.getClientRects().length && h.classList.contains("detail-head")) h = document.querySelector(".detail-sum[data-dg=\\"" + h.getAttribute("data-dg") + "\\"]");\n' + // Argument only: a folded section is its dropdown row
+      '            if (h && h.getClientRects().length && h.getBoundingClientRect().top <= line - 4) active = i;\n' + // other hidden headings are skipped
       '          }\n' +
       '          if (chosen >= 0) active = chosen;\n' +
       '          // subs show only inside an open section, sub-subs only inside an open\n' +
@@ -1991,7 +2039,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     '      <h1>' + title + '</h1>',
     subtitle ? '      <p class="subtitle">' + subtitle + '</p>' : '',
     '      <div class="meta">' + bylineHtml() + '<span>' + escapeHtml(dateStr) + (hasDetail ? '' : ' · ' + minutes + ' min') + '</span>' + (version ? provHtml : '') + '</div>',
-    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><button type="button" data-mode="full" aria-pressed="true">Full · ' + minutes + ' min</button><button type="button" data-mode="arg" aria-pressed="false">Argument only · ' + (argMinutes || minutes) + ' min</button></div>' : '',
+    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><span class="rmode-thumb" aria-hidden="true"></span><button type="button" data-mode="full" aria-pressed="true">Full · ' + minutes + ' min</button><button type="button" data-mode="arg" aria-pressed="false">Argument only · ' + (argMinutes || minutes) + ' min</button></div>' : '',
     '      ' + bodyHtml,
     footHtml,
     '    </main>',
@@ -2019,9 +2067,15 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
 }
 
 const DETAIL_CSS = [
-  '.rmode { display:inline-flex; padding:2px; margin:0 0 1.3rem; background:rgba(39,50,63,0.06); border-radius:9px; font:500 0.8rem/1.2 system-ui, -apple-system, sans-serif; }',
-  '.rmode button { border:none; background:transparent; padding:0.38rem 0.75rem; border-radius:7px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; }',
-  '.rmode button[aria-pressed=true] { background:var(--bg-color); color:var(--text-color); box-shadow:0 1px 3px rgba(39,50,63,0.14); }',
+  '.rmode { position:relative; display:inline-flex; padding:2px; margin:0 0 1.3rem; background:rgba(39,50,63,0.06); border-radius:9px; font:500 0.8rem/1.2 system-ui, -apple-system, sans-serif; }',
+  '.rmode-thumb { position:absolute; top:2px; bottom:2px; left:2px; width:0; border-radius:7px; background:var(--bg-color); box-shadow:0 1px 3px rgba(39,50,63,0.14); }',
+  '.rmode.ready .rmode-thumb { transition:transform 0.26s cubic-bezier(0.3, 1.35, 0.5, 1), width 0.26s cubic-bezier(0.3, 1.35, 0.5, 1); }',
+  '.rmode button { position:relative; border:none; background:transparent; padding:0.38rem 0.75rem; border-radius:7px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; transition:color 0.2s; -webkit-tap-highlight-color:transparent; }',
+  '.rmode button[aria-pressed=true] { color:var(--text-color); }',
+  '.rmode button:active { transform:scale(0.97); }',
+  '.rmode button:focus { outline:none; }',
+  '.rmode button:focus-visible { outline:2px solid var(--link-color); outline-offset:1px; }',
+  'body.rm-switch .detail-sum, body.rm-switch:not(.arg-only) .detail-part { animation:ds-in 0.32s ease-out; }',
   '.detail-sum { display:none; }',
   'body.arg-only .detail-part:not(.open), body.arg-only .detail-head { display:none; }',
   'body.arg-only .detail-sum { display:block; margin:0 0 0.4rem; border-radius:8px; scroll-margin-top:1.4rem; }',
@@ -2038,7 +2092,7 @@ const DETAIL_CSS = [
   'body.arg-only .detail-part.closing { animation:ds-out 0.15s ease-in forwards; }',
   '@keyframes ds-in { from { opacity:0; transform:translateY(-6px); } }',
   '@keyframes ds-out { to { opacity:0; transform:translateY(-6px); } }',
-  '@media (prefers-reduced-motion: reduce) { .ds-chev { transition:none; } body.arg-only .detail-part.open, body.arg-only .detail-part.closing { animation:none; } }',
+  '@media (prefers-reduced-motion: reduce) { .rmode.ready .rmode-thumb { transition:none; } .ds-chev { transition:none; } body.arg-only .detail-part.open, body.arg-only .detail-part.closing { animation:none; } }',
   '.detail-head::after { content:"Methodology"; display:inline-block; margin-left:0.6rem; padding:0.1rem 0.5rem; border-radius:999px; vertical-align:middle; background:rgba(39,50,63,0.07); color:var(--muted); font:500 0.7rem/1.4 system-ui, -apple-system, sans-serif; letter-spacing:0; }',
   '.toc-item.toc-detail { opacity:0.7; }',
   '@media print { .rmode, .detail-sum { display:none !important; } .detail-part { display:block !important; } }',

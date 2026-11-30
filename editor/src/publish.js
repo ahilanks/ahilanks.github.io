@@ -329,8 +329,8 @@ function bodyToPublishHtml(clone, { sliders = true, poemDates = false } = {}) {
 }
 
 // Methodology sections (detail.js): each becomes a group (.detail-part, data-dg) with a
-// one-line stand-in (.detail-sum) that readers on "Argument only" get instead, and a
-// "Read this section" button that opens just that group (readMode, on the page).
+// dropdown row (.detail-sum: its title + one-line stand-in) that readers on "Argument only"
+// get instead, opening and closing just that group (readMode, on the page).
 function detailForPublish(clone, toc) {
   let g = 0
   Array.from(clone.querySelectorAll(':scope > h2[data-detail], :scope > h3[data-detail], :scope > h4[data-detail]')).forEach((h) => {
@@ -347,9 +347,10 @@ function detailForPublish(clone, toc) {
     const line = document.createElement('div')
     line.className = 'detail-sum lvl-' + level
     line.setAttribute('data-dg', id)
-    line.innerHTML = '<span class="ds-h">' + escapeHtml((h.textContent || '').trim()) + '</span>' +
-      (sum ? '<span class="ds-t">' + escapeHtml(sum) + '</span>' : '') +
-      '<button type="button" class="ds-more" data-dg="' + id + '">Read this section \u2192</button>'
+    line.innerHTML = '<button type="button" class="ds-toggle" aria-expanded="false" data-dg="' + id + '">' +
+      '<svg class="ds-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<span class="ds-h">' + escapeHtml((h.textContent || '').trim()) + '</span></button>' +
+      (sum ? '<span class="ds-t">' + escapeHtml(sum) + '</span>' : '')
     h.before(line)
   })
   clone.querySelectorAll('[data-detail], [data-detail-sum]').forEach((el) => { el.removeAttribute('data-detail'); el.removeAttribute('data-detail-sum') })
@@ -360,8 +361,8 @@ function detailForPublish(clone, toc) {
 }
 
 // The reader's switch: Full | Argument only (remembered across articles). Argument only hides
-// the methodology groups and shows their one-line stand-ins; "Read this section", a contents
-// entry or any link into a group opens that group alone.
+// each methodology group behind a dropdown row (its title + one-line stand-in) that opens and
+// closes it in place; a contents entry or any link into a group opens it too.
 function readMode() {
   var KEY = 'reading-mode'
   function set(m, save) {
@@ -370,19 +371,39 @@ function readMode() {
     if (m !== 'arg') document.querySelectorAll('.detail-part.open, .detail-sum.open').forEach(function (el) { el.classList.remove('open') })
     if (save) { try { localStorage.setItem(KEY, m) } catch (e) {} }
   }
-  function open(dg) { document.querySelectorAll('[data-dg="' + dg + '"]').forEach(function (el) { el.classList.add('open') }) }
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+  function group(dg) { return document.querySelectorAll('[data-dg="' + dg + '"]') }
+  function sumOf(dg) { return document.querySelector('.detail-sum[data-dg="' + dg + '"]') }
+  function open(dg) {
+    group(dg).forEach(function (el) { el.classList.remove('closing'); el.classList.add('open') })
+    var b = sumOf(dg) && sumOf(dg).querySelector('.ds-toggle')
+    if (b) b.setAttribute('aria-expanded', 'true')
+  }
+  function close(dg) {
+    var sum = sumOf(dg)
+    var parts = document.querySelectorAll('.detail-part[data-dg="' + dg + '"]')
+    if (sum) { sum.classList.remove('open'); sum.querySelector('.ds-toggle').setAttribute('aria-expanded', 'false') }
+    parts.forEach(function (el) { el.classList.add('closing') })
+    setTimeout(function () {
+      parts.forEach(function (el) { if (el.classList.contains('closing')) el.classList.remove('open', 'closing') })
+    }, still ? 0 : 150)
+  }
   function reveal(id) {
     var el = null
     try { el = id && document.getElementById(decodeURIComponent(id)) } catch (e) {}
     var p = el && el.closest('.detail-part')
-    if (p && document.body.classList.contains('arg-only')) open(p.getAttribute('data-dg'))
+    if (!p || !document.body.classList.contains('arg-only')) return
+    var dg = p.getAttribute('data-dg')
+    open(dg)
+    // the section's own heading is folded into the dropdown row: land on that row instead
+    if (el.classList.contains('detail-head')) requestAnimationFrame(function () { var s = sumOf(dg); if (s) s.scrollIntoView({ block: 'start' }) })
   }
   document.addEventListener('click', function (e) {
     var t = e.target
     var b = t.closest && t.closest('.rmode button')
     if (b) { set(b.getAttribute('data-mode'), true); return }
-    var more = t.closest && t.closest('.ds-more')
-    if (more) { open(more.getAttribute('data-dg')); return }
+    var tg = t.closest && t.closest('.ds-toggle')
+    if (tg) { var dg = tg.getAttribute('data-dg'); if (tg.getAttribute('aria-expanded') === 'true') close(dg); else open(dg); return }
     var a = t.closest && t.closest('a[href^="#"]')
     if (a) reveal(a.getAttribute('href').slice(1))
   }, true)
@@ -2002,13 +2023,22 @@ const DETAIL_CSS = [
   '.rmode button { border:none; background:transparent; padding:0.38rem 0.75rem; border-radius:7px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; }',
   '.rmode button[aria-pressed=true] { background:var(--bg-color); color:var(--text-color); box-shadow:0 1px 3px rgba(39,50,63,0.14); }',
   '.detail-sum { display:none; }',
-  'body.arg-only .detail-part:not(.open) { display:none; }',
-  'body.arg-only .detail-sum:not(.open) { display:block; margin:0 0 1.25rem; padding:0.65rem 0.95rem 0.7rem; border-left:3px solid rgba(39,50,63,0.2); border-radius:0 8px 8px 0; background:rgba(39,50,63,0.04); }',
+  'body.arg-only .detail-part:not(.open), body.arg-only .detail-head { display:none; }',
+  'body.arg-only .detail-sum { display:block; margin:0 0 0.4rem; border-radius:8px; scroll-margin-top:1.4rem; }',
   'body.arg-only .detail-sum.lvl-2 { margin-top:2rem; }',
-  '.ds-h { display:block; font-weight:600; }',
-  '.ds-t { display:block; }',
-  '.ds-more { margin:0.25rem 0 0; padding:0; border:none; background:none; font:inherit; font-size:0.88em; color:var(--muted); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }',
-  '.ds-more:hover { color:var(--text-color); }',
+  'body.arg-only .detail-sum + p:not(.detail-part), body.arg-only .detail-part + p:not(.detail-part), body.arg-only .detail-sum + h2, body.arg-only .detail-sum + h3 { margin-top:1.4rem; }',
+  '.ds-toggle { display:flex; align-items:baseline; gap:0.55rem; width:calc(100% + 1.2rem); margin:0 -0.6rem; padding:0.35rem 0.6rem; border:none; border-radius:8px; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; transition:background 0.12s; }',
+  '.ds-toggle:hover { background:rgba(39,50,63,0.05); }',
+  '.ds-chev { flex:none; width:0.62em; height:0.62em; color:var(--muted); transition:transform 0.18s ease; }',
+  '.detail-sum.open .ds-chev { transform:rotate(90deg); }',
+  '.ds-h { font-weight:600; }',
+  '.ds-t { display:block; margin:-0.15rem 0 0.2rem 1.17em; color:var(--muted); font-size:0.95em; }',
+  '.detail-sum.open .ds-t { display:none; }',
+  'body.arg-only .detail-part.open { animation:ds-in 0.2s ease-out; }',
+  'body.arg-only .detail-part.closing { animation:ds-out 0.15s ease-in forwards; }',
+  '@keyframes ds-in { from { opacity:0; transform:translateY(-6px); } }',
+  '@keyframes ds-out { to { opacity:0; transform:translateY(-6px); } }',
+  '@media (prefers-reduced-motion: reduce) { .ds-chev { transition:none; } body.arg-only .detail-part.open, body.arg-only .detail-part.closing { animation:none; } }',
   '.detail-head::after { content:"Methodology"; display:inline-block; margin-left:0.6rem; padding:0.1rem 0.5rem; border-radius:999px; vertical-align:middle; background:rgba(39,50,63,0.07); color:var(--muted); font:500 0.7rem/1.4 system-ui, -apple-system, sans-serif; letter-spacing:0; }',
   '.toc-item.toc-detail { opacity:0.7; }',
   '@media print { .rmode, .detail-sum { display:none !important; } .detail-part { display:block !important; } }',

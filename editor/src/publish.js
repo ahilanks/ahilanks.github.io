@@ -246,6 +246,9 @@ function bodyToPublishHtml(clone, { sliders = true, poemDates = false } = {}) {
     const sup = document.createElement('sup')
     sup.id = 'fnref-' + n
     sup.innerHTML = '<a href="#fn-' + n + '">' + n + '</a>'
+    // two notes back to back (no text between) read "4,5"
+    const prev = r.previousSibling
+    if (prev && prev.nodeType === 1 && prev.matches('sup[id^="fnref-"]')) sup.insertBefore(document.createTextNode(','), sup.firstChild)
     r.replaceWith(sup)
   })
   // figure cleanup: drop empty captions, strip editor-only attributes

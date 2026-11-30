@@ -549,6 +549,11 @@ export function reconcileFootnotes(editor) {
   // Number refs before any fast-path bail: a rebuilt nodeview (undo, paste, paragraph
   // redraw) re-renders as the '•' placeholder even when the ref ORDER is unchanged.
   refs.forEach((ref, i) => { ref.textContent = i + 1 })
+  // two notes back to back (no text between) read "4,5": a comma before the second (CSS)
+  refs.forEach((ref) => {
+    const prev = ref.previousSibling
+    ref.classList.toggle('fn-after-fn', !!(prev && prev.nodeType === 1 && prev.classList.contains('fn-ref')))
+  })
   const sig = refs.map((r) => r.dataset.fn).join('|')
   const entryIds = new Set(Array.from(fnList.children, (li) => li.dataset.fn))
   if (sig === lastSig && refs.every((r) => entryIds.has(r.dataset.fn))) {

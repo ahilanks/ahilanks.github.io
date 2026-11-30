@@ -334,6 +334,9 @@ math-field.math-edit {
 /* footnote reference superscript */
 .fn-ref { color: var(--text); font-weight: 600; font-size: 0.72em; vertical-align: super; line-height: 0; cursor: pointer; padding: 0 1px; user-select: none; }
 
+/* back-to-back notes: "4,5" (footnote.js reconcile) */
+.fn-ref.fn-after-fn::before { content: ","; padding-right: 1px; }
+
 /* footnotes section */
 .doc-footnotes { margin-top: 0; }
 /* the editor surface + its last paragraph shouldn't pad the space before the footnotes */

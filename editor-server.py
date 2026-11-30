@@ -71,6 +71,10 @@ GIT_ENV = {
     "GIT_AUTHOR_EMAIL": "ahilanks101@gmail.com",
     "GIT_COMMITTER_NAME": "Ahilan Karuppusami",
     "GIT_COMMITTER_EMAIL": "ahilanks101@gmail.com",
+    # a stalled connection to GitHub gives up instead of hanging (and holding GIT_LOCK) forever
+    "GIT_HTTP_LOW_SPEED_LIMIT": "1000",
+    "GIT_HTTP_LOW_SPEED_TIME": "30",
+    "GIT_TERMINAL_PROMPT": "0",
 }
 LAST_PUSH = {"time": None, "ok": None, "detail": "not pushed yet this session"}
 
@@ -597,7 +601,10 @@ def git_sync(reason="update"):
             if status:
                 c = _git(["commit", "-m", f"drafts: {reason} ({human_now()})"])
                 committed = c.returncode == 0
-            push = _git(["push", "origin", "main"])
+            try:
+                push = _git(["push", "origin", "main"], timeout=120)  # never hold GIT_LOCK forever
+            except subprocess.TimeoutExpired:
+                push = subprocess.CompletedProcess([], 1, "", "timed out talking to GitHub (will retry)")
             ok = push.returncode == 0
             if ok:
                 detail = f"pushed ({reason})" if committed else f"up to date ({reason})"

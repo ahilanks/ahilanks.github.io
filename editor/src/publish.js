@@ -360,7 +360,7 @@ function detailForPublish(clone, toc) {
   }
 }
 
-// The reader's switch: Full | Argument only (remembered across articles). Argument only hides
+// The reader's switch: Argument only (the default) | Full (remembered across articles). Argument only hides
 // each methodology group behind a dropdown row (its title + one-line stand-in) that opens and
 // closes it in place; a contents entry or any link into a group opens it too.
 function readMode() {
@@ -456,7 +456,7 @@ function readMode() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(thumb)
   var saved = null
   try { saved = localStorage.getItem(KEY) } catch (e) {}
-  set(saved === 'arg' ? 'arg' : 'full', false)
+  set(saved === 'full' ? 'full' : 'arg', false) // Argument only unless the reader chose Full
   reveal(location.hash.slice(1))
   requestAnimationFrame(function () { var sw = document.querySelector('.rmode'); if (sw) sw.classList.add('ready') })
 }
@@ -2039,7 +2039,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     '      <h1>' + title + '</h1>',
     subtitle ? '      <p class="subtitle">' + subtitle + '</p>' : '',
     '      <div class="meta">' + bylineHtml() + '<span>' + escapeHtml(dateStr) + (hasDetail ? '' : ' · ' + minutes + ' min') + '</span>' + (version ? provHtml : '') + '</div>',
-    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><span class="rmode-thumb" aria-hidden="true"></span><button type="button" data-mode="full" aria-pressed="true">Full · ' + minutes + ' min</button><button type="button" data-mode="arg" aria-pressed="false">Argument only · ' + (argMinutes || minutes) + ' min</button></div>' : '',
+    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><span class="rmode-thumb" aria-hidden="true"></span><button type="button" data-mode="arg" aria-pressed="true">Argument only · ' + (argMinutes || minutes) + ' min</button><button type="button" data-mode="full" aria-pressed="false">Full · ' + minutes + ' min</button></div>' : '',
     '      ' + bodyHtml,
     footHtml,
     '    </main>',

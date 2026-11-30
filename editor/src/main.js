@@ -22,6 +22,7 @@ import { setupAiMath } from './ai-math.js'
 import { setupLinks } from './links.js'
 import { setupNotes } from './notes.js'
 import { HeadingAnchor, anchorOf, jumpToSection } from './section-links.js'
+import { DetailSections } from './detail.js'
 import { cleanPastedHTML, setupPlainTextPaste } from './paste.js'
 import { setupSourceView } from './source-view.js'
 import { setupToc } from './toc.js'
@@ -134,6 +135,7 @@ export const editor = new Editor({
     HtmlEmbed,
     BlockDrag,
     HeadingAnchor,
+    DetailSections,
     PoemDates,
     CommentMark,
     TrackInsert,

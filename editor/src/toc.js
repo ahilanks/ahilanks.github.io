@@ -14,6 +14,7 @@
 
 import { $, debounce } from './dom.js'
 
+const DETAIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>'
 const FOCUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></svg>'
 
 const PROGRESS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/></svg>'
@@ -100,6 +101,35 @@ export function setupToc(editor, { focusHeading }) {
           paint(on)
         })
         row.append(pr)
+        // Methodology: readers on "Argument only" get a one-line summary instead (detail.js)
+        const dt = document.createElement('button')
+        dt.type = 'button'
+        dt.className = 'toc-detail'
+        dt.setAttribute('aria-label', 'Methodology: ' + e.text)
+        const paintD = (on) => {
+          dt.classList.toggle('on', on)
+          dt.setAttribute('aria-pressed', String(on))
+          dt.title = on ? 'Methodology: “Argument only” readers see a one-line summary instead. Click to untag.' : 'Tag as methodology: “Argument only” readers see a one-line summary instead'
+        }
+        paintD(h0.hasAttribute('data-detail'))
+        dt.innerHTML = DETAIL_ICON
+        dt.addEventListener('mousedown', (ev) => ev.preventDefault())
+        dt.addEventListener('click', () => {
+          const h = headings()[e.i]
+          if (!h) return
+          const pos = editor.view.posAtDOM(h, 0) - 1
+          const node = editor.state.doc.nodeAt(pos)
+          if (!node || node.type.name !== 'heading') return
+          const on = !node.attrs.detail
+          editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, null, { ...node.attrs, detail: on }))
+          paintD(on)
+          if (on) { // straight to its summary line
+            const box = editor.view.nodeDOM(pos)?.nextElementSibling
+            const field = box && box.classList.contains('detail-box') ? box.querySelector('input') : null
+            if (field && !field.value) field.focus()
+          }
+        })
+        row.append(dt)
       }
       list.appendChild(row)
       const it = { btn: b, row, index: e.i, depth, parentSec: null, parentSub: null }

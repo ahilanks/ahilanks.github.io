@@ -35,6 +35,20 @@ export const HeadingAnchor = Extension.create({
           parseHTML: (el) => el.hasAttribute('data-in-progress'),
           renderHTML: (attrs) => (attrs.inProgress ? { 'data-in-progress': '' } : {}),
         },
+        // "Methodology" (Contents panel, detail.js): readers who pick "Argument only" get the
+        // one-line summary below instead of the section (publish.js)
+        detail: {
+          default: false,
+          keepOnSplit: false,
+          parseHTML: (el) => el.hasAttribute('data-detail'),
+          renderHTML: (attrs) => (attrs.detail ? { 'data-detail': '' } : {}),
+        },
+        detailSum: {
+          default: '',
+          keepOnSplit: false,
+          parseHTML: (el) => el.getAttribute('data-detail-sum') || '',
+          renderHTML: (attrs) => (attrs.detail && attrs.detailSum ? { 'data-detail-sum': attrs.detailSum } : {}),
+        },
       },
     }, {
       types: ['paragraph'],

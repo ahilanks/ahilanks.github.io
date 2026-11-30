@@ -100,7 +100,7 @@ function randomToken() {
 // should reach the public static site. Runs on the detached publish clone.
 const SANITIZE_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'NOSCRIPT', 'SVG', 'MATH'])
 const SANITIZE_ALLOW = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'A', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'CODE', 'PRE', 'SUP', 'SUB', 'HR', 'FIGURE', 'IMG', 'FIGCAPTION', 'SPAN', 'DIV', 'VIDEO', 'DETAILS', 'SUMMARY'])
-const SANITIZE_ATTRS = { A: ['href', 'target', 'rel'], IMG: ['src', 'alt', 'width', 'height', 'style'], VIDEO: ['src', 'controls', 'playsinline', 'preload', 'loop', 'muted', 'poster', 'width', 'height'], SPAN: ['data-tex', 'data-display'], DIV: ['data-tex', 'data-display', 'data-h', 'data-x', 'data-y', 'data-w', 'data-fs', 'data-left', 'data-width', 'data-dy', 'data-embed'], P: ['data-levels', 'data-anchor'], SUP: ['data-fn'], H2: ['data-anchor'], H3: ['data-anchor'], H4: ['data-anchor'], SUMMARY: ['data-level', 'data-anchor'], FIGURE: ['data-w', 'data-pair', 'data-crop'] }
+const SANITIZE_ATTRS = { A: ['href', 'target', 'rel'], IMG: ['src', 'alt', 'width', 'height', 'style'], VIDEO: ['src', 'controls', 'playsinline', 'preload', 'loop', 'muted', 'poster', 'width', 'height'], SPAN: ['data-tex', 'data-display'], DIV: ['data-tex', 'data-display', 'data-h', 'data-x', 'data-y', 'data-w', 'data-fs', 'data-left', 'data-width', 'data-dy', 'data-embed'], P: ['data-levels', 'data-anchor'], SUP: ['data-fn'], H2: ['data-anchor', 'data-detail', 'data-detail-sum'], H3: ['data-anchor', 'data-detail', 'data-detail-sum'], H4: ['data-anchor', 'data-detail', 'data-detail-sum'], SUMMARY: ['data-level', 'data-anchor'], FIGURE: ['data-w', 'data-pair', 'data-crop'] }
 function sanitizeNode(root) {
   root.querySelectorAll('*').forEach((el) => {
     // root.contains (not isConnected): the tree is detached, so isConnected is always false
@@ -324,7 +324,73 @@ function bodyToPublishHtml(clone, { sliders = true, poemDates = false } = {}) {
   })
   // links to a section of this article stay in the tab
   clone.querySelectorAll('a[href^="#"]').forEach((a) => { a.removeAttribute('target'); a.removeAttribute('rel') })
+  detailForPublish(clone, toc)
   return { html: clone.innerHTML, toc }
+}
+
+// Methodology sections (detail.js): each becomes a group (.detail-part, data-dg) with a
+// one-line stand-in (.detail-sum) that readers on "Argument only" get instead, and a
+// "Read this section" button that opens just that group (readMode, on the page).
+function detailForPublish(clone, toc) {
+  let g = 0
+  Array.from(clone.querySelectorAll(':scope > h2[data-detail], :scope > h3[data-detail], :scope > h4[data-detail]')).forEach((h) => {
+    const sum = (h.getAttribute('data-detail-sum') || '').trim()
+    h.removeAttribute('data-detail')
+    h.removeAttribute('data-detail-sum')
+    if (h.classList.contains('detail-part')) return // inside a tagged section above it: that one's line covers it
+    const id = 'dg' + (++g)
+    const level = +h.tagName[1]
+    const parts = [h]
+    for (let n = h.nextElementSibling; n && !(/^H[2-4]$/.test(n.tagName) && +n.tagName[1] <= level); n = n.nextElementSibling) parts.push(n)
+    parts.forEach((el) => { el.classList.add('detail-part'); el.setAttribute('data-dg', id) })
+    h.classList.add('detail-head')
+    const line = document.createElement('div')
+    line.className = 'detail-sum lvl-' + level
+    line.setAttribute('data-dg', id)
+    line.innerHTML = '<span class="ds-h">' + escapeHtml((h.textContent || '').trim()) + '</span>' +
+      (sum ? '<span class="ds-t">' + escapeHtml(sum) + '</span>' : '') +
+      '<button type="button" class="ds-more" data-dg="' + id + '">Read this section \u2192</button>'
+    h.before(line)
+  })
+  clone.querySelectorAll('[data-detail], [data-detail-sum]').forEach((el) => { el.removeAttribute('data-detail'); el.removeAttribute('data-detail-sum') })
+  for (const t of toc) {
+    const el = clone.querySelector('[id="' + t.id + '"]')
+    if (el && el.classList.contains('detail-part')) t.detail = true
+  }
+}
+
+// The reader's switch: Full | Argument only (remembered across articles). Argument only hides
+// the methodology groups and shows their one-line stand-ins; "Read this section", a contents
+// entry or any link into a group opens that group alone.
+function readMode() {
+  var KEY = 'reading-mode'
+  function set(m, save) {
+    document.body.classList.toggle('arg-only', m === 'arg')
+    document.querySelectorAll('.rmode button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)) })
+    if (m !== 'arg') document.querySelectorAll('.detail-part.open, .detail-sum.open').forEach(function (el) { el.classList.remove('open') })
+    if (save) { try { localStorage.setItem(KEY, m) } catch (e) {} }
+  }
+  function open(dg) { document.querySelectorAll('[data-dg="' + dg + '"]').forEach(function (el) { el.classList.add('open') }) }
+  function reveal(id) {
+    var el = null
+    try { el = id && document.getElementById(decodeURIComponent(id)) } catch (e) {}
+    var p = el && el.closest('.detail-part')
+    if (p && document.body.classList.contains('arg-only')) open(p.getAttribute('data-dg'))
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target
+    var b = t.closest && t.closest('.rmode button')
+    if (b) { set(b.getAttribute('data-mode'), true); return }
+    var more = t.closest && t.closest('.ds-more')
+    if (more) { open(more.getAttribute('data-dg')); return }
+    var a = t.closest && t.closest('a[href^="#"]')
+    if (a) reveal(a.getAttribute('href').slice(1))
+  }, true)
+  addEventListener('hashchange', function () { reveal(location.hash.slice(1)) })
+  var saved = null
+  try { saved = localStorage.getItem(KEY) } catch (e) {}
+  set(saved === 'arg' ? 'arg' : 'full', false)
+  reveal(location.hash.slice(1))
 }
 
 // Rewrite every data-URI <img> under `root` to <mediaPrefix><prefix>-<hash12>.<ext>, pushing
@@ -942,6 +1008,9 @@ function fnSide(minWidth, start) {
         // a marker folded inside a collapsible section: level with that section's title
         var shut = null
         for (var d = sup.closest('details'); d; d = d.parentElement.closest('details')) if (!d.open) shut = d.querySelector('summary')
+        // a marker in a methodology section hidden by "Argument only": level with its one-line stand-in
+        var dp = sup.closest('.detail-part')
+        if (dp && !dp.getClientRects().length) shut = document.querySelector('.detail-sum[data-dg="' + dp.getAttribute('data-dg') + '"] .ds-h') || shut
         at = Math.max((shut ? baseline(shut, shut.firstChild) : baseline(sup.parentNode, sup)) - top0 - own, prev === -Infinity ? -Infinity : at)
       }
       li.style.top = at + 'px'
@@ -1595,7 +1664,7 @@ function bylineToggle() {
   })
 }
 
-function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, style, bodyHtml, footHtml, toc, slug, version, draft, draftN }) {
+function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinutes, font, style, bodyHtml, footHtml, toc, slug, version, draft, draftN }) {
   const draftCreated = new Date().toISOString() // when this draft link was (re)generated
   const title = escapeHtml(titleText)
   const subtitle = escapeHtml(subtitleText)
@@ -1611,7 +1680,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
       '      <div class="toc-label">Contents</div>\n' +
       '      <div class="toc-list">\n' +
       toc.map((t) =>
-        '        <a class="toc-item lvl-' + t.level + '" href="#' + t.id + '">' +
+        '        <a class="toc-item lvl-' + t.level + (t.detail ? ' toc-detail' : '') + '" href="#' + t.id + '">' +
         (t.level === 2 ? '§' + t.n + ' · ' : '') + escapeHtml(t.text) + '</a>').join('\n') + '\n' +
       '      </div>\n' +
       '    </nav>'
@@ -1647,7 +1716,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
       '          var active = 0;\n' +
       '          for (var i = 0; i < items.length; i++) {\n' +
       '            var h = document.getElementById(items[i].getAttribute("href").slice(1));\n' +
-      '            if (h && h.getBoundingClientRect().top <= line - 4) active = i;\n' +
+      '            if (h && h.getClientRects().length && h.getBoundingClientRect().top <= line - 4) active = i;\n' + // a hidden (Argument only) section is skipped
       '          }\n' +
       '          if (chosen >= 0) active = chosen;\n' +
       '          // subs show only inside an open section, sub-subs only inside an open\n' +
@@ -1698,6 +1767,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
   const peekCss = footHtml || hasParaLinks
   const hasCanvas = bodyHtml.includes('canvas-block')
   const hasEmbed = bodyHtml.includes('class="embed"')
+  const hasDetail = bodyHtml.includes('class="detail-sum')
   // Room needed for the notes: 820px column + 2rem gap + 260px note + a 24px edge, with the
   // column sliding left of centre to make it. A contents panel on the left needs 240px more.
   const fnMinWidth = hasToc ? 1400 : 1160
@@ -1758,6 +1828,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
     '      @media (max-width:560px) { figure[data-pair]:has(+ figure), figure[data-pair]:has(+ figure) + figure { display:block; width:auto !important; margin:1.8rem auto !important; } }',
     '      figcaption { margin-top:0.5rem; font-size:0.9rem; color:var(--muted); }',
     '      .in-progress { color:#a8483a; font-style:italic; }',
+    hasDetail ? DETAIL_CSS.split('\n').map((l) => '      ' + l).join('\n') : '',
     hasCollapsibles ? '      details.collapsible { margin:1.25rem 0; }' : '',
     hasCollapsibles ? '      details.collapsible > summary { position:relative; padding-left:1.35rem; font-weight:600; cursor:pointer; list-style:none; }' : '',
     hasCollapsibles ? '      details.collapsible > summary::-webkit-details-marker { display:none; }' : '',
@@ -1898,12 +1969,14 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
     version ? '' : provHtml, // a draft's label
     '      <h1>' + title + '</h1>',
     subtitle ? '      <p class="subtitle">' + subtitle + '</p>' : '',
-    '      <div class="meta">' + bylineHtml() + '<span>' + escapeHtml(dateStr) + ' · ' + minutes + ' min</span>' + (version ? provHtml : '') + '</div>',
+    '      <div class="meta">' + bylineHtml() + '<span>' + escapeHtml(dateStr) + (hasDetail ? '' : ' · ' + minutes + ' min') + '</span>' + (version ? provHtml : '') + '</div>',
+    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><button type="button" data-mode="full" aria-pressed="true">Full · ' + minutes + ' min</button><button type="button" data-mode="arg" aria-pressed="false">Argument only · ' + (argMinutes || minutes) + ' min</button></div>' : '',
     '      ' + bodyHtml,
     footHtml,
     '    </main>',
     // ?v=N: an older version's text, swapped in before the scripts below start
     version ? '    <script>(' + provOld.toString() + ')(' + JSON.stringify([hasToc && 'toc', footHtml && 'fn', hasSliders && 'sliders', hasCollapsibles && 'details', hasVideo && 'video', hasEmbed && 'embed', bodyHtml.includes('canvas-item') && 'canvas'].filter(Boolean)) + ');</script>' : '',
+    hasDetail ? '    <script>(' + readMode.toString() + ')();</script>' : '',
     footHtml ? '    <button class="fn-return" id="fnReturn" type="button" hidden><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 10.5v-9M2 5.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to reading</button>' : '',
     tocScript,
     hasToc ? '    <script>(' + tocFade.toString() + ')();</script>' : '',
@@ -1923,6 +1996,23 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, font, sty
     '',
   ].filter((l) => l !== '').join('\n')
 }
+
+const DETAIL_CSS = [
+  '.rmode { display:inline-flex; padding:2px; margin:0 0 1.3rem; background:rgba(39,50,63,0.06); border-radius:9px; font:500 0.8rem/1.2 system-ui, -apple-system, sans-serif; }',
+  '.rmode button { border:none; background:transparent; padding:0.38rem 0.75rem; border-radius:7px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; }',
+  '.rmode button[aria-pressed=true] { background:var(--bg-color); color:var(--text-color); box-shadow:0 1px 3px rgba(39,50,63,0.14); }',
+  '.detail-sum { display:none; }',
+  'body.arg-only .detail-part:not(.open) { display:none; }',
+  'body.arg-only .detail-sum:not(.open) { display:block; margin:0 0 1.25rem; padding:0.65rem 0.95rem 0.7rem; border-left:3px solid rgba(39,50,63,0.2); border-radius:0 8px 8px 0; background:rgba(39,50,63,0.04); }',
+  'body.arg-only .detail-sum.lvl-2 { margin-top:2rem; }',
+  '.ds-h { display:block; font-weight:600; }',
+  '.ds-t { display:block; }',
+  '.ds-more { margin:0.25rem 0 0; padding:0; border:none; background:none; font:inherit; font-size:0.88em; color:var(--muted); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }',
+  '.ds-more:hover { color:var(--text-color); }',
+  '.detail-head::after { content:"Methodology"; display:inline-block; margin-left:0.6rem; padding:0.1rem 0.5rem; border-radius:999px; vertical-align:middle; background:rgba(39,50,63,0.07); color:var(--muted); font:500 0.7rem/1.4 system-ui, -apple-system, sans-serif; letter-spacing:0; }',
+  '.toc-item.toc-detail { opacity:0.7; }',
+  '@media print { .rmode, .detail-sum { display:none !important; } .detail-part { display:block !important; } }',
+].join('\n')
 
 const TECH_MARK = '<span class="post-tech" tabindex="0" data-tip="technical" aria-label="technical">*</span>'
 
@@ -2078,15 +2168,17 @@ export function setupPublish({ editor, currentSnapshot }) {
     return Math.max(1, Math.round(wordCount() / 200))
   }
   // words readers actually get: what an in-progress section holds back doesn't count
-  const wordCount = () => {
+  // argOnly: what "Argument only" readers get (a methodology section counts as its one line)
+  const wordCount = (argOnly) => {
     let text = ''
     let cutLevel = 0
     editor.state.doc.forEach((node) => {
       const heading = node.type.name === 'heading'
       if (cutLevel && heading && node.attrs.level <= cutLevel) cutLevel = 0
       if (cutLevel) return
-      text += node.textContent
+      text += ' ' + node.textContent
       if (heading && node.attrs.inProgress) cutLevel = node.attrs.level
+      else if (argOnly && heading && node.attrs.detail) { cutLevel = node.attrs.level; text += ' ' + (node.attrs.detailSum || '') }
     })
     return (text.trim().match(/\S+/g) || []).length
   }
@@ -2236,8 +2328,9 @@ export function setupPublish({ editor, currentSnapshot }) {
       for (const f of files) await sink.add('writings/media/' + f.name, f.blob)
 
       const minutes = readingMinutes()
+      const argMinutes = Math.max(1, Math.round(wordCount(true) / 200))
       const subtitleText = htmlToText(snap.subtitle)
-      const common = { titleText, subtitleText, dateStr, minutes, font: snap.font, style: snap.style, bodyHtml, footHtml, toc, slug }
+      const common = { titleText, subtitleText, dateStr, minutes, argMinutes, font: snap.font, style: snap.style, bodyHtml, footHtml, toc, slug }
       const site = (CONFIG.siteUrl || '').replace(/\/$/, '')
 
       /* ---------------------------------------------------------- draft link */

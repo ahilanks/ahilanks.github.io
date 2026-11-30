@@ -2,8 +2,8 @@
  *
  * A top-level heading tagged in the Contents panel (toc.js) carries `detail` plus a one-line
  * `detailSum` (section-links.js attrs). Here the editor shows that: under the heading, a box
- * with the line readers get instead of the section in Argument only, and a faint rule down
- * the section's left edge. The section is the heading and what follows it, up to the next
+ * with one quiet line for the summary readers get instead of the section in Argument only
+ * (tagging and untagging live in the Contents panel). The section is the heading and what follows it, up to the next
  * heading of the same or a higher level. publish.js builds the reader's switch.
  */
 
@@ -25,11 +25,10 @@ function summaryBox(view, getPos, value) {
   const box = document.createElement('div')
   box.className = 'detail-box'
   box.contentEditable = 'false'
+  box.title = 'Methodology: readers on “Argument only” see this line in its place (untag it in Contents)'
   box.innerHTML =
-    '<span class="detail-tag">Methodology</span>' +
-    '<span class="detail-hint">In “Argument only”, readers see this line instead of the section:</span>' +
-    '<input class="detail-input" type="text" spellcheck="true" placeholder="One line on what this section shows (e.g. “We tried three reward signals; curiosity won.”)" />' +
-    '<button type="button" class="detail-untag" title="Not methodology: always show this section">Untag</button>'
+    '<svg class="detail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>' +
+    '<input class="detail-input" type="text" spellcheck="true" aria-label="One-line summary for Argument only" placeholder="One-line summary for Argument only" />'
   const input = box.querySelector('input')
   input.value = value || ''
   const heading = () => {
@@ -46,10 +45,6 @@ function summaryBox(view, getPos, value) {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); input.blur(); view.focus() }
   })
-  box.querySelector('.detail-untag').addEventListener('click', () => {
-    const h = heading()
-    if (h) view.dispatch(view.state.tr.setNodeMarkup(h.pos, null, { ...h.node.attrs, detail: false }))
-  })
   return box
 }
 
@@ -61,10 +56,6 @@ function build(doc) {
     decos.push(Decoration.widget(after, (view, getPos) => summaryBox(view, getPos, s.node.attrs.detailSum), {
       key: 'detail-' + i, side: -1, ignoreSelection: true, stopEvent: () => true,
     }))
-    doc.nodesBetween(after, s.end, (n, pos) => {
-      if (pos >= after && pos + n.nodeSize <= s.end) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'detail-sec' }))
-      return false
-    })
   })
   return DecorationSet.create(doc, decos)
 }

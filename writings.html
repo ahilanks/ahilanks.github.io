@@ -53,6 +53,21 @@
         margin-bottom: 0.7rem;
         color: var(--muted);
       }
+      .description.sub {
+        text-wrap: balance;
+        margin-top: -0.55rem;
+      }
+      .description a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: rgba(107, 114, 128, 0.45);
+        text-underline-offset: 2px;
+        transition: color 0.15s, text-decoration-color 0.15s;
+      }
+      .description a:hover {
+        color: var(--text-color);
+        text-decoration-color: currentColor;
+      }
 
       /* Substack + RSS, small and gray under the tagline */
       .follow {
@@ -260,6 +275,7 @@
     <main class="container">
       <h1>Writings</h1>
       <p class="description">a discretized version of my [latent] thoughts</p>
+      <p class="description sub">in search for thoughts [still] outside the <a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noopener" title="Scaling Laws for Neural Language Models (Kaplan et al., 2020)">distribution</a></p>
       <nav class="follow" aria-label="Follow">
         <a href="https://ahilanks.substack.com" target="_blank" rel="noopener" title="Substack" aria-label="Substack"
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" /></svg

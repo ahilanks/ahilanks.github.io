@@ -383,7 +383,7 @@ ol.fn-list li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.
 .fn-peek[hidden] { display: none; }
 .fn-peek-n { flex: none; font-weight: 600; color: var(--muted); }
 .fn-peek-body { flex: 1; min-width: 0; overflow-wrap: break-word; }
-.fn-peek-body p, .fn-peek-body div { margin: 0 0 0.4rem; }
+.fn-peek-body p, .fn-peek-body div { margin: 0 0 0.6rem; }
 .fn-peek-body p:last-child, .fn-peek-body div:last-child { margin-bottom: 0; }
 .fn-peek-body a { color: var(--text); text-decoration: underline; text-decoration-skip-ink: none; }
 .fn-peek-body img { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 0.4rem 0; }
@@ -394,7 +394,7 @@ ol.fn-list li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.
 @keyframes fn-peek-in-up { from { opacity: 0; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .fn-peek { animation: none; } }
 .fn-body { flex: 1; outline: none; }
-.fn-body p, .fn-body div { margin: 0 0 0.4rem; }
+.fn-body p, .fn-body div { margin: 0 0 0.6rem; }
 .fn-body p:last-child, .fn-body div:last-child { margin-bottom: 0; }
 .fn-body a { color: var(--text); text-decoration: underline; text-decoration-skip-ink: none; cursor: pointer; }
 /* images inside a footnote: block, footnote-width, selectable-as-a-whole on click (footnote.js) */

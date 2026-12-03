@@ -1923,7 +1923,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     '      ol.footnotes { font-size:0.92rem; line-height:1.5; color:var(--text-color); list-style:none; padding-left:0; }',
     '      ol.footnotes li { display:flex; gap:0.5rem; margin-bottom:0.7rem; }',
     '      ol.footnotes .fn-text { flex:1; min-width:0; }',
-    '      ol.footnotes p, ol.footnotes div { margin:0 0 0.4rem; }',
+    '      ol.footnotes p, ol.footnotes div { margin:0 0 0.6rem; }',
     '      ol.footnotes p:last-child, ol.footnotes div:last-child { margin-bottom:0; }',
     '      ol.footnotes img { display:block; max-width:100%; height:auto; border-radius:8px; margin:0.5rem 0; }',
     '      ol.footnotes li:focus { outline:none; }',

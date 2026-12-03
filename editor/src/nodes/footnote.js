@@ -259,6 +259,56 @@ function isEmptyBody(body) {
 // body from one whose text sits next to a lone <br> (a line break inside the note).
 const markBlank = (body) => { if (body) body.classList.toggle('fn-blank', isEmptyBody(body)) }
 
+/* Enter in a note always starts a new paragraph.
+ * Left alone, the browser makes Enter inconsistent in a raw contenteditable: loose text
+ * gets a bare <br>, or a <div> after unwrapped text (no gap), so paragraphs only sometimes
+ * look like paragraphs. Instead: wrap the body's loose lines into <p>s (a top-level <br>
+ * ends one), then split the caret's <p>. Shift+Enter stays a plain line break. */
+const BLOCKS = new Set(['P', 'DIV'])
+function wrapLooseLines(body) {
+  const sel = window.getSelection()
+  let caretNode = null, caretOff = 0
+  if (sel && sel.rangeCount && body.contains(sel.anchorNode)) {
+    caretNode = sel.anchorNode; caretOff = sel.anchorOffset
+    if (caretNode === body) { // caret between the body's children → pin it to a node
+      const at = body.childNodes[caretOff]
+      if (at) { caretNode = at; caretOff = 0 } else { caretNode = null }
+    }
+  }
+  let run = null
+  Array.from(body.childNodes).forEach((n) => {
+    if (n.nodeType === 1 && BLOCKS.has(n.tagName)) { run = null; return }
+    if (n.nodeType === 1 && n.tagName === 'BR') { // a line ends here
+      if (!run) { run = document.createElement('p'); body.insertBefore(run, n) }
+      if (caretNode === n) { caretNode = run; caretOff = run.childNodes.length }
+      n.remove(); run = null; return
+    }
+    if (!run) { run = document.createElement('p'); body.insertBefore(run, n) }
+    run.appendChild(n)
+  })
+  body.querySelectorAll(':scope > p:empty, :scope > div:empty').forEach((b) => b.appendChild(document.createElement('br')))
+  if (!body.firstChild) body.appendChild(document.createElement('p')).appendChild(document.createElement('br'))
+  if (!sel) return
+  const r = document.createRange()
+  if (caretNode && caretNode.isConnected && body.contains(caretNode)) {
+    const len = caretNode.nodeType === 3 ? caretNode.length : caretNode.childNodes.length
+    r.setStart(caretNode, Math.min(caretOff, len))
+  } else {
+    r.selectNodeContents(body.lastChild); r.collapse(false)
+  }
+  r.collapse(true)
+  sel.removeAllRanges(); sel.addRange(r)
+}
+function enterMakesParagraph(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+  const body = e.target.closest && e.target.closest('.fn-body')
+  if (!body) return
+  e.preventDefault()
+  wrapLooseLines(body)
+  document.execCommand('defaultParagraphSeparator', false, 'p')
+  document.execCommand('insertParagraph') // fires input → save
+}
+
 // Delete a footnote entry outright (an orphan's × / Backspace) and save.
 function removeFnEntry(li) {
   const fnList = li.parentNode
@@ -617,6 +667,7 @@ export function setupFootnotes(editor, onFootnoteEdit) {
       const li = e.target.closest && e.target.closest('li.fn-orphan')
       if (li && li.isConnected && isEmptyBody(li.querySelector('.fn-body'))) removeFnEntry(li)
     })
+    fnList.addEventListener('keydown', enterMakesParagraph)
     fnList.addEventListener('keydown', (e) => {
       // Escape in the note you came to → back to where you were reading
       if (e.key === 'Escape' && trip) {
@@ -871,6 +922,7 @@ function setupPeek(editor) {
     if (editing()) return // typing in it: it stays until the caret leaves
     leaveSoon()
   })
+  card.addEventListener('keydown', enterMakesParagraph)
   // as in the list: a plain click on a link opens it in a new tab; hold a modifier to click
   // into it and edit
   card.addEventListener('click', (e) => {

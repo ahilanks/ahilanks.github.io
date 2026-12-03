@@ -189,11 +189,23 @@ export function setupToc(editor, { focusHeading }) {
     // read (scroll position), holding the caret (clicked/typed in the text), or last
     // clicked in the panel — scroll alone can't always bring a heading to the top of a
     // short doc, so selection has to count too.
+    // The caret's / clicked entry's section only counts while some of it is on screen —
+    // otherwise scrolling far away would leave an unrelated section open.
+    const view = scroll.getBoundingClientRect()
+    const onScreen = (it) => {
+      const h = hs[it.index]
+      if (!h) return false
+      const k = items.indexOf(it)
+      const next = items.slice(k + 1).find((o) => o.depth <= it.depth)
+      const top = h.getBoundingClientRect().top
+      const bottom = next && hs[next.index] ? hs[next.index].getBoundingClientRect().top : editor.view.dom.getBoundingClientRect().bottom
+      return bottom > view.top && top < view.bottom
+    }
     const chains = [chainOf(items[active])]
     ;[caretHeadingIndex(), pinnedIdx].forEach((hIdx) => {
       if (hIdx < 0) return
       const it = itemAt(hIdx)
-      if (it) chains.push(chainOf(it))
+      if (it && onScreen(it)) chains.push(chainOf(it))
     })
     const secs = new Set(chains.map((c) => c.sec).filter(Boolean))
     const subs = new Set(chains.map((c) => c.sub).filter(Boolean))

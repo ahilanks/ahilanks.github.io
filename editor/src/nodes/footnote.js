@@ -238,7 +238,7 @@ function createFnEntry(id) {
   const li = document.createElement('li')
   li.dataset.fn = id
   const num = document.createElement('span'); num.className = 'fn-num'; num.textContent = '.'
-  const body = document.createElement('div'); body.className = 'fn-body'; body.setAttribute('contenteditable', 'true')
+  const body = document.createElement('div'); body.className = 'fn-body fn-blank'; body.setAttribute('contenteditable', 'true')
   li.append(num, body)
   return li
 }
@@ -255,6 +255,9 @@ function createFnEntry(id) {
 function isEmptyBody(body) {
   return !body || (!(body.textContent || '').trim() && !body.querySelector('img'))
 }
+// The "Footnote text…" placeholder shows on .fn-blank. Kept in JS: CSS can't tell an empty
+// body from one whose text sits next to a lone <br> (a line break inside the note).
+const markBlank = (body) => { if (body) body.classList.toggle('fn-blank', isEmptyBody(body)) }
 
 // Delete a footnote entry outright (an orphan's × / Backspace) and save.
 function removeFnEntry(li) {
@@ -543,7 +546,7 @@ let lastSig = null // null, not '': a draft with no refs must still get one full
 export function reconcileFootnotes(editor) {
   const fnList = $('fnList'); const section = $('footnotes')
   if (!fnList || !section) return
-  fnList.querySelectorAll('.fn-body').forEach((b) => normalizeFnBody(b))
+  fnList.querySelectorAll('.fn-body').forEach((b) => { normalizeFnBody(b); markBlank(b) })
   const refs = Array.from(editor.view.dom.querySelectorAll('.fn-ref'))
   const seen = new Set(refs.map((r) => r.dataset.fn))
   // Number refs before any fast-path bail: a rebuilt nodeview (undo, paste, paragraph
@@ -604,7 +607,10 @@ export function setupFootnotes(editor, onFootnoteEdit) {
   editor.on('update', debounce(reconcile, 120))
   const fnList = $('fnList')
   if (fnList) {
-    fnList.addEventListener('input', () => onFootnoteEdit && onFootnoteEdit())
+    fnList.addEventListener('input', (e) => {
+      markBlank(e.target.closest && e.target.closest('.fn-body'))
+      if (onFootnoteEdit) onFootnoteEdit()
+    })
     // An orphan emptied of its text goes away once the caret leaves it, or straight away on
     // Backspace/Delete (caret then lands at the end of the footnote above).
     fnList.addEventListener('focusout', (e) => {
@@ -798,6 +804,7 @@ function setupPeek(editor) {
     clone.setAttribute('spellcheck', 'true')
     clone.dataset.placeholder = 'Write the footnote…'
     if (isEmptyBody(body)) clone.textContent = ''
+    markBlank(clone)
     edit = clone
     card.textContent = ''
     const n = document.createElement('span')
@@ -816,6 +823,7 @@ function setupPeek(editor) {
   function syncBack() {
     const real = realBody()
     if (!real || !edit) return
+    markBlank(edit)
     real.innerHTML = isEmptyBody(edit) ? '' : edit.innerHTML
     real.dispatchEvent(new Event('input', { bubbles: true }))
     if (ref && ref.isConnected) place()
@@ -896,6 +904,7 @@ export function footnotesHTML() {
     li.classList.remove('fn-clip', 'fn-open', 'fn-closing', 'fn-flash', 'fn-flash-fade')
     if (!li.classList.length) li.removeAttribute('class')
   })
+  c.querySelectorAll('.fn-blank').forEach((b) => b.classList.remove('fn-blank'))
   c.querySelectorAll('[style=""]').forEach((el) => el.removeAttribute('style'))
   return c.innerHTML.replaceAll('class="cmt cmt-on"', 'class="cmt"')
 }

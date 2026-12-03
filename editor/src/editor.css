@@ -388,7 +388,7 @@ ol.fn-list li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.
 .fn-peek-body a { color: var(--text); text-decoration: underline; text-decoration-skip-ink: none; }
 .fn-peek-body img { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 0.4rem 0; }
 .fn-peek-body { outline: none; cursor: text; }
-.fn-peek-body:empty::before { content: attr(data-placeholder); color: var(--faint); font-style: italic; }
+.fn-peek-body.fn-blank::before { content: attr(data-placeholder); color: var(--faint); font-style: italic; }
 .fn-peek.up { animation-name: fn-peek-in-up; }
 @keyframes fn-peek-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes fn-peek-in-up { from { opacity: 0; transform: translateY(-3px); } }
@@ -400,7 +400,7 @@ ol.fn-list li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.
 /* images inside a footnote: block, footnote-width, selectable-as-a-whole on click (footnote.js) */
 .fn-body img { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 0.4rem 0; }
 .fn-body img::selection { background: transparent; }
-.fn-body:empty::before, .fn-body:has(> br:only-child)::before { content: "Footnote text…"; color: var(--faint); pointer-events: none; }
+.fn-body.fn-blank::before { content: "Footnote text…"; color: var(--faint); pointer-events: none; }
 /* orphaned footnote: its marker was deleted from the text — the words stay, light gray and
    unpublished, under a "Removed from text" label below the numbered notes. The bullet turns
    into × on hover; clicking it deletes the text for good (footnote.js). */
@@ -545,7 +545,7 @@ body.section-focus #docTitle, body.section-focus #docSubtitle, body.section-focu
 .cmt-resolve:hover { background: rgba(39, 50, 63, 0.08); color: var(--text); }
 .cmt-resolve svg { width: 13px; height: 13px; }
 .cmt-text { outline: none; white-space: pre-wrap; word-break: break-word; min-height: 1.3em; }
-.cmt-text:empty::before, .cmt-text:has(> br:only-child)::before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }
+.cmt-text.cmt-blank::before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }
 /* no room beside the column: only the active comment shows, tucked under its text */
 .cmt-layer.narrow { left: 0; width: 100%; }
 .cmt-layer.narrow .cmt-card { width: 240px; box-shadow: var(--shadow); }

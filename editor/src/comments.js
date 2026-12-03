@@ -277,7 +277,9 @@ export function setupComments(editor, scheduleSave) {
       '<div class="cmt-text" contenteditable="true" data-placeholder="Comment…"></div>'
     const text = card.querySelector('.cmt-text')
     setupPlainTextPaste(text)
+    text.classList.add('cmt-blank') // placeholder (CSS can't see past a lone <br>)
     text.addEventListener('input', () => {
+      text.classList.toggle('cmt-blank', !text.innerText.trim())
       if (!store[id]) return
       store[id].text = text.innerText.replace(/\n$/, '')
       scheduleSave()
@@ -352,6 +354,7 @@ export function setupComments(editor, scheduleSave) {
       const e = entryFor(id)
       const text = card.querySelector('.cmt-text')
       if (document.activeElement !== text && text.innerText.replace(/\n$/, '') !== e.text) text.innerText = e.text
+      text.classList.toggle('cmt-blank', !(e.text || '').trim())
       card.querySelector('.cmt-time').textContent = fmtTime(e.created)
       card.classList.toggle('active', id === activeId)
       const r = el.getBoundingClientRect()

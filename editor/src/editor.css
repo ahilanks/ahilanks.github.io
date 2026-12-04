@@ -436,6 +436,7 @@ ol.fn-list li.fn-orphan .fn-num:hover::after { color: var(--text); }
 /* a note with another right under it: a faint rule in the gap, 4px below (box-shadows, so the
    note's own clipping and the layout's measurements don't see it) */
 .surface.fn-side ol.fn-list li.fn-sep { box-shadow: 0 4px 0 0 var(--bg), 0 5px 0 0 var(--line); }
+.surface.fn-side ol.fn-list li.fn-sep:not(.fn-flash) { border-radius: 0; } /* square ends on the rule */
 /* open: a band of page color below the text (room to breathe), then the soft shadow */
 .surface.fn-side ol.fn-list li.fn-open { box-shadow: 0 14px 0 0 var(--bg), 0 28px 18px -12px rgba(39, 50, 63, 0.18); color: var(--text); }
 .surface.fn-side ol.fn-list li.fn-open::after, .surface.fn-side ol.fn-list li.fn-closing::after { opacity: 0; }

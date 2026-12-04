@@ -1137,8 +1137,10 @@ math-field#mathEditField:focus-within { border-color: var(--link); outline: none
 /* ----------------------------- WORD COUNT (wordcount.js) ----------------------------- */
 .wc { position: fixed; z-index: 45; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 .wc-pill {
-  border: 1px solid transparent; background: none; border-radius: 20px; padding: 0.3rem 0.7rem;
-  font: 500 0.78rem/1.2 "Inter", sans-serif; color: var(--faint); font-variant-numeric: tabular-nums;
+  /* its own solid backing: it floats over the text, which would otherwise show through */
+  border: 1px solid var(--line); background: var(--bg-soft); border-radius: 20px; padding: 0.3rem 0.7rem;
+  box-shadow: 0 1px 4px rgba(39, 50, 63, 0.08);
+  font: 500 0.78rem/1.2 "Inter", sans-serif; color: var(--muted); font-variant-numeric: tabular-nums;
   transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 .wc:hover .wc-pill, .wc.open .wc-pill, .wc-pill:focus-visible { color: var(--text); background: var(--bg-soft); border-color: var(--line); }

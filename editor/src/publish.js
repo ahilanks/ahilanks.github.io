@@ -1059,7 +1059,7 @@ function fnSide(minWidth, start) {
     document.body.classList.toggle('fn-side', on)
     if (!on) {
       main.style.minHeight = ''
-      items.forEach(function (li) { li.style.top = ''; li.style.maxHeight = ''; li.classList.remove('fn-clip', 'fn-open') })
+      items.forEach(function (li) { li.style.top = ''; li.style.maxHeight = ''; li.classList.remove('fn-clip', 'fn-sep', 'fn-open') })
       return
     }
     var top0 = main.getBoundingClientRect().top
@@ -1095,6 +1095,7 @@ function fnSide(minWidth, start) {
       li.dataset.full = full
       li.dataset.cap = cap
       li.classList.toggle('fn-clip', !!cap)
+      li.classList.toggle('fn-sep', room - (cap || full) < lineH) // next note right below: a faint rule
       if (cap) li.style.setProperty('--fn-ell', (cap - lineH) + 'px') // "…" sits on the last shown line
       li.style.maxHeight = cap ? (li.classList.contains('fn-open') ? full : cap) + 'px' : ''
       end = Math.max(end, tops[i] + full)
@@ -1963,7 +1964,8 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     // a cut-off note: "…" at the end of its last whole line, fading the words under it
     footHtml ? '        body.fn-side ol.footnotes li.fn-clip::after { content:"…"; position:absolute; right:0; top:var(--fn-ell, 0); padding-left:3em; line-height:inherit; color:inherit; background:linear-gradient(to right, rgba(241,235,223,0), var(--bg-color) 55%); transition:opacity 0.15s; pointer-events:none; }' : '',
     footHtml ? '        body.fn-side ol.footnotes li.fn-open, body.fn-side ol.footnotes li.fn-closing { z-index:3; }' : '',
-    footHtml ? '        body.fn-side ol.footnotes li.fn-open { box-shadow:0 14px 18px -12px rgba(39,50,63,0.18); color:var(--text-color); }' : '',
+    footHtml ? '        body.fn-side ol.footnotes li.fn-sep { box-shadow:0 7px 0 0 var(--bg-color), 0 8px 0 0 rgba(39,50,63,0.12); }' : '',
+    footHtml ? '        body.fn-side ol.footnotes li.fn-open { box-shadow:0 16px 0 0 var(--bg-color), 0 30px 18px -12px rgba(39,50,63,0.18); color:var(--text-color); }' : '',
     footHtml ? '        body.fn-side ol.footnotes li.fn-open::after, body.fn-side ol.footnotes li.fn-closing::after { opacity:0; }' : '',
     footHtml ? '        @media (prefers-reduced-motion: reduce) { body.fn-side ol.footnotes li { transition:color 0.15s; } }' : '',
     footHtml ? '        body.fn-side ol.footnotes li:hover, body.fn-side ol.footnotes li:focus, body.fn-side ol.footnotes li:focus-within, body.fn-side ol.footnotes li.fn-hot { color:var(--text-color); }' : '',

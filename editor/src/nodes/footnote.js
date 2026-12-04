@@ -503,6 +503,8 @@ function fitNote(li, room) {
   li._full = full
   li._cap = cap
   li.classList.toggle('fn-clip', !!cap)
+  // the next note starts right under this one: a faint rule between them (CSS)
+  li.classList.toggle('fn-sep', Number.isFinite(room) && room - (cap || full) < lineH)
   if (!cap) { li.style.maxHeight = ''; li.classList.remove('fn-open', 'fn-closing'); return }
   li.style.setProperty('--fn-ell', (cap - lineH) + 'px')
   if (li.classList.contains('fn-open')) { if (li.style.maxHeight !== 'none') li.style.maxHeight = full + 'px' }
@@ -953,7 +955,7 @@ export function footnotesHTML() {
   const c = l.cloneNode(true)
   c.querySelectorAll(':scope > li').forEach((li) => {
     li.removeAttribute('style')
-    li.classList.remove('fn-clip', 'fn-open', 'fn-closing', 'fn-flash', 'fn-flash-fade')
+    li.classList.remove('fn-clip', 'fn-sep', 'fn-open', 'fn-closing', 'fn-flash', 'fn-flash-fade')
     if (!li.classList.length) li.removeAttribute('class')
   })
   c.querySelectorAll('.fn-blank').forEach((b) => b.classList.remove('fn-blank'))

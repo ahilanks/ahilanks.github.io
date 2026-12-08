@@ -435,6 +435,9 @@ ol.fn-list li.fn-orphan .fn-num:hover::after { color: var(--text); }
 .surface.fn-side ol.fn-list li.fn-open, .surface.fn-side ol.fn-list li.fn-closing { z-index: 3; }
 /* a note with another right under it: a faint rule in the gap, 4px below (box-shadows, so the
    note's own clipping and the layout's measurements don't see it) */
+/* outside the margin a note is always full length, whatever the layout left behind */
+.surface:not(.fn-side) ol.fn-list li { max-height: none !important; }
+@media print { ol.fn-list li { max-height: none !important; overflow: visible !important; } }
 .surface.fn-side ol.fn-list li.fn-sep { box-shadow: 0 4px 0 0 var(--bg), 0 5px 0 0 var(--line); }
 .surface.fn-side ol.fn-list li.fn-sep:not(.fn-flash) { border-radius: 0; } /* square ends on the rule */
 /* open: a band of page color below the text (room to breathe), then the soft shadow */

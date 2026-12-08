@@ -414,7 +414,13 @@ function syncMargin() {
   if (!s || !list) return
   const on = marginWanted && !!marginRoom && marginRoom.matches
   s.classList.toggle('fn-side', on)
-  if (!on) Array.from(list.children).forEach((li) => { li.style.top = '' })
+  // back at the bottom: drop everything the margin layout put on the notes (a leftover
+  // max-height cap made long notes spill over the ones below)
+  if (!on) Array.from(list.children).forEach((li) => {
+    clearTimeout(li._fnT)
+    li.style.top = ''; li.style.maxHeight = ''; li.style.removeProperty('--fn-ell')
+    li.classList.remove('fn-clip', 'fn-sep', 'fn-open', 'fn-closing')
+  })
   if (on) endTrip() // a way back is only for the trip down to the bottom of the page
   relayout()
 }

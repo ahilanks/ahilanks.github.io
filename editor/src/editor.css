@@ -449,6 +449,8 @@ ol.fn-list li.fn-orphan .fn-num:hover::after { color: var(--text); }
 
 /* ----------------------------- FOCUS ON SECTION (focus.js) ----------------------------- */
 .focus-hidden { display: none !important; }
+/* a methodology summary line (detail.js) is a widget, not a node: it goes with its heading */
+.focus-hidden + .detail-box { display: none !important; }
 .focus-bar {
   flex: none; display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 0.4rem 1rem;
   background: var(--bg-soft); border-bottom: 1px solid var(--line-soft); font-size: 0.8rem; color: var(--muted);

@@ -2006,6 +2006,10 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     footHtml ? '      .rd-seg button { flex:1; padding:0.32rem 0.5rem; border:none; border-radius:7px; background:transparent; font:500 0.76rem/1.2 system-ui, -apple-system, sans-serif; color:var(--muted); cursor:pointer; }' : '',
     footHtml ? '      .rd-seg button[aria-pressed=true] { background:var(--bg-color); color:var(--text-color); box-shadow:0 1px 3px rgba(39,50,63,0.14); }' : '',
     footHtml ? '      @media print { .rd-gear, .rd-panel { display:none; } }' : '',
+    // the margin layout's inline sizes (max-height cut-offs, the page's min-height) must not
+    // outlive it: printed, or back at the bottom, notes run at full length (they overlapped)
+    footHtml ? '      body:not(.fn-side) ol.footnotes li { max-height:none !important; }' : '',
+    footHtml ? '      @media print { ol.footnotes li { max-height:none !important; overflow:visible !important; } main.container { min-height:0 !important; } }' : '',
     hasToc ? '      html { scroll-behavior:smooth; }' : '',
     hasToc ? '      h2[id], h3[id], h4[id] { scroll-margin-top:1.4rem; }' : '',
     version ? '      .home { position:fixed; top:1.6rem; left:2rem; padding:0.2rem 2px; font-family:system-ui, sans-serif; font-size:0.66rem; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); text-decoration:none; transition:color 0.12s, opacity 0.2s ease-out; }' : '',

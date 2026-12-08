@@ -391,6 +391,11 @@ function readMode() {
     var keep = save && scrollY > 200 ? anchor() : null
     document.body.classList.toggle('arg-only', m === 'arg')
     document.querySelectorAll('.rmode button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)) })
+    if (save && !(window.matchMedia && matchMedia('(hover: hover)').matches)) {
+      var tb = document.querySelector('.rmode button[data-mode=' + m + ']')
+      document.querySelectorAll('.rmode button.tip').forEach(function (b) { b.classList.remove('tip') })
+      if (tb) { tb.classList.add('tip'); clearTimeout(set._tip); set._tip = setTimeout(function () { tb.classList.remove('tip') }, 2200) }
+    }
     if (m !== 'arg') document.querySelectorAll('.detail-part.open, .detail-sum.open').forEach(function (el) { el.classList.remove('open') })
     thumb()
     if (save) { try { localStorage.setItem(KEY, m) } catch (e) {} }
@@ -459,6 +464,16 @@ function readMode() {
   set(saved === 'full' ? 'full' : 'arg', false) // Argument only unless the reader chose Full
   reveal(location.hash.slice(1))
   requestAnimationFrame(function () { var sw = document.querySelector('.rmode'); if (sw) sw.classList.add('ready') })
+  // first visit to this article: the switch glows three times, so readers notice the choice
+  var sw = document.querySelector('.rmode'), HINT = 'rmode-hint:' + location.pathname, seen = null
+  try { seen = localStorage.getItem(HINT) } catch (e) {}
+  if (sw && !seen && !still) {
+    setTimeout(function () {
+      sw.classList.add('hint')
+      sw.addEventListener('animationend', function () { sw.classList.remove('hint') }, { once: true })
+    }, 700)
+  }
+  try { localStorage.setItem(HINT, '1') } catch (e) {}
 }
 
 // Rewrite every data-URI <img> under `root` to <mediaPrefix><prefix>-<hash12>.<ext>, pushing
@@ -2045,7 +2060,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     '      <h1>' + title + '</h1>',
     subtitle ? '      <p class="subtitle">' + subtitle + '</p>' : '',
     '      <div class="meta">' + bylineHtml() + '<span>' + escapeHtml(dateStr) + (hasDetail ? '' : ' · ' + minutes + ' min') + '</span>' + (version ? provHtml : '') + '</div>',
-    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><span class="rmode-thumb" aria-hidden="true"></span><button type="button" data-mode="arg" aria-pressed="true">Argument only · ' + (argMinutes || minutes) + ' min</button><button type="button" data-mode="full" aria-pressed="false">Full · ' + minutes + ' min</button></div>' : '',
+    hasDetail ? '      <div class="rmode" role="group" aria-label="How much to read"><span class="rmode-thumb" aria-hidden="true"></span><button type="button" data-mode="arg" aria-pressed="true" data-tip="The core argument, with the technical detail folded away" aria-description="The core argument, with the technical detail folded away">Argument only · ' + (argMinutes || minutes) + ' min</button><button type="button" data-mode="full" aria-pressed="false" data-tip="Everything: the argument plus the methods and evidence behind it" aria-description="Everything: the argument plus the methods and evidence behind it">Full · ' + minutes + ' min</button></div>' : '',
     '      ' + bodyHtml,
     footHtml,
     '    </main>',
@@ -2078,6 +2093,14 @@ const DETAIL_CSS = [
   '.rmode.ready .rmode-thumb { transition:transform 0.26s cubic-bezier(0.3, 1.35, 0.5, 1), width 0.26s cubic-bezier(0.3, 1.35, 0.5, 1); }',
   '.rmode button { position:relative; border:none; background:transparent; padding:0.38rem 0.75rem; border-radius:7px; color:var(--muted); font:inherit; cursor:pointer; white-space:nowrap; transition:color 0.2s; -webkit-tap-highlight-color:transparent; }',
   '.rmode button[aria-pressed=true] { color:var(--text-color); }',
+  // a line under each side saying what it gives you (hover / keyboard; a tap on phones)
+  '.rmode button::after { content:attr(data-tip); position:absolute; top:calc(100% + 8px); left:0; z-index:30; width:max-content; max-width:min(240px, calc(100vw - 32px)); padding:0.45rem 0.6rem; border-radius:7px; background:var(--text-color); color:var(--bg-color); font:400 0.74rem/1.35 system-ui, -apple-system, sans-serif; white-space:normal; text-align:left; box-shadow:0 4px 14px rgba(39,50,63,0.18); opacity:0; transform:translateY(-3px); pointer-events:none; transition:opacity 0.15s, transform 0.15s; }',
+  '.rmode button[data-mode=full]::after { left:auto; right:0; }',
+  '@media (hover: hover) { .rmode button:hover::after { opacity:1; transform:none; transition-delay:0.35s; } }',
+  '.rmode button:focus-visible::after, .rmode button.tip::after { opacity:1; transform:none; }',
+  // first visit: three soft glows around the whole switch
+  '.rmode.hint { animation:rmode-hint 0.9s ease-in-out 3; }',
+  '@keyframes rmode-hint { 0%, 100% { box-shadow:0 0 0 0 rgba(230,178,60,0); } 50% { box-shadow:0 0 0 4px rgba(230,178,60,0.55); } }',
   '.rmode button:active { transform:scale(0.97); }',
   '.rmode button:focus { outline:none; }',
   '.rmode button:focus-visible { outline:2px solid var(--link-color); outline-offset:1px; }',

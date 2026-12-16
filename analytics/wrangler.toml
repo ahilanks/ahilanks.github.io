@@ -1,0 +1,11 @@
+name = "ahilanks-analytics"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+ORIGINS = "https://ahilanks.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ahilanks-analytics"
+database_id = "REPLACE_AFTER_CREATE"

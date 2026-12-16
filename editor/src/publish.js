@@ -2081,6 +2081,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     hasVideo ? '    <script>(' + vidPlay.toString() + ')();</script>' : '',
     hasEmbed ? '    <script>(' + embedResize.toString() + ')();</script>' : '',
     bodyHtml.includes('canvas-item') ? '    <script>(' + canvasPlace.toString() + ')();</script>' : '',
+    '    <script defer src="/a.js"></script>', // visit analytics (a.js → analytics/worker.js)
     '  </body>',
     '</html>',
     '',

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --text: #27323f;
+        --muted: #6b7280;
+        --faint: #9ca3af;
+        --bg: #f1ebdf;
+        --card: #f7f3ea;
+        --line: rgba(39, 50, 63, 0.1);
+        --bar: #27323f;
+        --up: #2f7d4f;
+        --down: #b4472e;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 0 16px; background: var(--bg); color: var(--text); font: 400 14px/1.5 "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 980px; margin: 0 auto; padding: 2.2rem 0 4rem; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
+      h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+      h1 small { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-left: 0.5rem; }
+      .live { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--muted); }
+      .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px rgba(47, 125, 79, 0.15); }
+      .seg { display: inline-flex; padding: 2px; background: rgba(39, 50, 63, 0.06); border-radius: 9px; }
+      .seg button { border: none; background: none; font: 500 0.78rem/1 inherit; font-family: inherit; color: var(--muted); padding: 0.45rem 0.7rem; border-radius: 7px; cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(39, 50, 63, 0.12); }
+
+      .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 1.2rem; }
+      .kpi { background: var(--card); padding: 0.9rem 1rem; min-width: 0; }
+      .kpi .l { font-size: 0.72rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+      .kpi .v { font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+      .kpi .d { font-size: 0.74rem; color: var(--faint); font-variant-numeric: tabular-nums; min-height: 1.1em; }
+      .kpi .d.up { color: var(--up); } .kpi .d.down { color: var(--down); }
+
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1.2rem; min-width: 0; }
+      .card h2 { margin: 0 0 0.7rem; font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; }
+      .card h2 span { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--faint); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+      .grid2 .card { margin-bottom: 0; }
+      .grid2 + .grid2, .grid2 + .card { margin-top: 1.2rem; }
+
+      .chart { position: relative; height: 180px; }
+      .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      .chart .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 0.75rem; line-height: 1.35; padding: 0.4rem 0.55rem; border-radius: 7px; white-space: nowrap; transform: translate(-50%, calc(-100% - 8px)); opacity: 0; transition: opacity 0.1s; }
+      .chart .tip b { font-weight: 600; }
+
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th { text-align: right; font-size: 0.7rem; font-weight: 500; color: var(--faint); padding: 0 0 0.45rem 0.6rem; white-space: nowrap; }
+      th:first-child { text-align: left; padding-left: 0; }
+      td { padding: 0.42rem 0 0.42rem 0.6rem; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; }
+      td:first-child { text-align: left; padding-left: 0; white-space: normal; width: 100%; position: relative; }
+      td .name { position: relative; z-index: 1; display: block; overflow: hidden; text-overflow: ellipsis; }
+      td .sub { position: relative; z-index: 1; display: block; font-size: 0.72rem; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(46ch, 48vw); }
+      td .fill { position: absolute; left: 0; top: 3px; bottom: 3px; background: rgba(39, 50, 63, 0.06); border-radius: 4px; }
+      td a { color: inherit; text-decoration: none; } td a:hover { text-decoration: underline; }
+      .muted { color: var(--muted); }
+      .empty { color: var(--faint); font-size: 0.85rem; padding: 0.4rem 0; }
+
+      .recent td:first-child { width: auto; white-space: nowrap; }
+      .recent td { font-size: 0.82rem; }
+      .recent .when { color: var(--muted); }
+      .recent .page { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+      .tablewrap { overflow-x: auto; }
+
+      .gate { max-width: 360px; margin: 18vh auto 0; text-align: center; }
+      .gate p { color: var(--muted); margin: 0.4rem 0 1.2rem; }
+      .gate form { display: flex; gap: 0.5rem; }
+      .gate input { flex: 1; min-width: 0; font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+      .btn { font: 500 0.85rem/1 inherit; font-family: inherit; padding: 0.6rem 0.9rem; border: none; border-radius: 8px; background: var(--text); color: var(--bg); cursor: pointer; }
+      .err { color: var(--down); font-size: 0.82rem; min-height: 1.2em; margin-top: 0.6rem; }
+      footer { display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: space-between; color: var(--faint); font-size: 0.78rem; margin-top: 1.6rem; }
+      footer button { border: none; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+      [hidden] { display: none !important; }
+
+      @media (max-width: 860px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+      @media (max-width: 640px) {
+        main { padding-top: 1.4rem; }
+        .grid2 { grid-template-columns: 1fr; }
+        .kpis { grid-template-columns: repeat(2, 1fr); }
+        .kpi .v { font-size: 1.3rem; }
+        .chart { height: 150px; }
+        .hide-sm { display: none; }
+        td .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .recent .page { max-width: 150px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="gate" id="gate" hidden>
+        <h1>Analytics</h1>
+        <p>Enter your stats key (it's in the site folder's <code>.env</code> as <code>ANALYTICS_TOKEN</code>).</p>
+        <form id="gateForm"><input id="gateInput" type="password" autocomplete="off" placeholder="Stats key" aria-label="Stats key" /><button class="btn">Open</button></form>
+        <div class="err" id="gateErr"></div>
+      </section>
+
+      <div id="app" hidden>
+        <header>
+          <h1>Analytics<small id="span"></small></h1>
+          <span class="live" id="live"><i></i><span></span></span>
+          <div class="seg" id="range" role="group" aria-label="Time range">
+            <button data-d="1">24h</button><button data-d="7">7d</button><button data-d="30">30d</button><button data-d="90">90d</button><button data-d="365">1y</button><button data-d="0">All</button>
+          </div>
+        </header>
+
+        <div class="kpis" id="kpis"></div>
+
+        <section class="card">
+          <h2>Visitors <span id="chartNote"></span></h2>
+          <div class="chart" id="chart"><svg aria-label="Visitors over time" role="img"></svg><div class="tip"></div></div>
+        </section>
+
+        <section class="card">
+          <h2>Pages <span>time = active reading · depth = how far down they scrolled</span></h2>
+          <div class="tablewrap"><table id="pages"></table></div>
+        </section>
+
+        <div class="grid2">
+          <section class="card"><h2>Sources</h2><table id="refs"></table></section>
+          <section class="card"><h2>Locations</h2><table id="cities"></table></section>
+        </div>
+        <div class="grid2">
+          <section class="card"><h2>Countries</h2><table id="countries"></table></section>
+          <section class="card"><h2>Devices</h2><table id="devices"></table></section>
+        </div>
+        <div class="grid2">
+          <section class="card"><h2>Browsers &amp; systems</h2><table id="browsers"></table></section>
+          <section class="card"><h2>Networks</h2><table id="networks"></table></section>
+        </div>
+
+        <section class="card">
+          <h2>Recent visits <span>latest 100</span></h2>
+          <div class="tablewrap"><table class="recent" id="recent"></table></div>
+        </section>
+
+        <footer>
+          <span id="updated"></span>
+          <span><button id="trackToggle"></button> · <button id="signOut">Forget key on this device</button></span>
+        </footer>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var ENDPOINT = 'https://REPLACE_WITH_WORKER_URL'
+        var $ = function (id) { return document.getElementById(id) }
+        var get = function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }
+        var put = function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} }
+        var days = parseInt(get('ak-days') || '7', 10)
+        if ([0, 1, 7, 30, 90, 365].indexOf(days) < 0) days = 7
+
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+        var num = function (n) { n = +n || 0; return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : n.toLocaleString() }
+        var dur = function (s) { s = Math.round(+s || 0); if (!s) return '—'; var m = Math.floor(s / 60), r = s % 60; return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m ? m + 'm ' + (r < 10 ? '0' : '') + r + 's' : r + 's' }
+        var pct = function (x) { return x == null ? '—' : Math.round(x * 100) + '%' }
+        var flag = function (cc) { return cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint.apply(null, cc.split('').map(function (c) { return 127397 + c.charCodeAt(0) })) + ' ' : '' }
+        var countryName = function (cc) { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) } catch (e) { return cc } }
+        var ago = function (ts) {
+          var s = Math.max(0, (Date.now() - ts) / 1000)
+          if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'
+          return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        }
+
+        function showGate(msg) { $('app').hidden = true; $('gate').hidden = false; $('gateErr').textContent = msg || ''; $('gateInput').focus() }
+        $('gateForm').addEventListener('submit', function (e) {
+          e.preventDefault()
+          var t = $('gateInput').value.trim(); if (!t) return
+          put('ak-token', t)
+          put('ak-nt', '1') // the owner's own visits don't count, on this device
+          load()
+        })
+        $('signOut').addEventListener('click', function () { put('ak-token', null); showGate() })
+        function paintTrack() { $('trackToggle').textContent = get('ak-nt') === '1' ? 'Your visits on this device aren’t counted' : 'Your visits on this device are counted' }
+        $('trackToggle').addEventListener('click', function () { put('ak-nt', get('ak-nt') === '1' ? null : '1'); paintTrack() })
+
+        document.querySelectorAll('#range button').forEach(function (b) {
+          b.addEventListener('click', function () { days = +b.dataset.d; put('ak-days', String(days)); load() })
+        })
+
+        var loading = 0
+        function load() {
+          var token = get('ak-token')
+          if (!token) return showGate()
+          var my = ++loading
+          document.querySelectorAll('#range button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.d === days)) })
+          fetch(ENDPOINT + '/stats?days=' + days + '&tz=' + -new Date().getTimezoneOffset(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+            .then(function (r) { if (r.status === 401) throw new Error('auth'); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
+            .then(function (d) { if (my === loading) render(d) })
+            .catch(function (e) {
+              if (e.message === 'auth') { put('ak-token', null); showGate('That key didn’t work.') }
+              else { $('gate').hidden = true; $('app').hidden = false; $('updated').textContent = 'Couldn’t load: ' + e.message }
+            })
+        }
+
+        function delta(cur, prev, invert, fmt) {
+          if (prev == null || cur == null) return ['', '']
+          if (fmt === 'pp') { var dp = Math.round((cur - prev) * 100); if (!dp) return ['no change', '']; return [(dp > 0 ? '+' : '') + dp + ' pts', (dp > 0) !== !!invert ? 'up' : 'down'] }
+          if (!prev) return cur ? ['new', 'up'] : ['', '']
+          var ch = Math.round(((cur - prev) / prev) * 100)
+          if (!ch) return ['no change', '']
+          return [(ch > 0 ? '↑ ' : '↓ ') + Math.abs(ch) + '%', (ch > 0) !== !!invert ? 'up' : 'down']
+        }
+
+        function render(d) {
+          $('gate').hidden = true; $('app').hidden = false
+          var t = d.totals, p = d.prev
+          var labels = { 1: 'last 24 hours', 7: 'last 7 days', 30: 'last 30 days', 90: 'last 90 days', 365: 'last year', 0: 'all time' }
+          $('span').textContent = labels[d.days]
+          $('live').querySelector('span').textContent = t.live + ' reading now'
+          var k = [
+            ['Visitors', num(t.visitors), delta(t.visitors, p && p.visitors)],
+            ['Page views', num(t.views), delta(t.views, p && p.views)],
+            ['Avg. time', dur(t.avgDur), delta(t.avgDur, p && p.avgDur)],
+            ['Read depth', t.avgScroll == null ? '—' : Math.round(t.avgScroll) + '%', delta(t.avgScroll, p && p.avgScroll)],
+            ['Bounce rate', pct(t.bounce), delta(t.bounce, p && p.bounce, true, 'pp')],
+            ['Returning', t.visitors ? Math.round((t.returning / t.visitors) * 100) + '%' : '—', ['of visitors', '']],
+          ]
+          $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><div class="l">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d ' + x[2][1] + '">' + (x[2][0] || (p ? '' : '&nbsp;')) + '</div></div>' }).join('')
+
+          chart(d)
+
+          var pages = d.pages || [], maxV = Math.max.apply(null, pages.map(function (r) { return r.visitors }).concat(1))
+          $('pages').innerHTML = pages.length ? '<tr><th>Page</th><th>Visitors</th><th class="hide-sm">Views</th><th>Avg. time</th><th class="hide-sm">Depth</th></tr>' + pages.map(function (r) {
+            var draft = /^\/writings\/p\//.test(r.k)
+            var name = (r.title || r.k).replace(/ - Ahilan Karuppusami$| \| Ahilan Karuppusami$/, '')
+            return '<tr><td><span class="fill" style="width:' + (r.visitors / maxV) * 100 + '%"></span><a class="name" href="' + esc(r.k) + '" target="_blank" rel="noopener">' + esc(name) + (draft ? ' <span class="muted">· draft link</span>' : '') + '</a><span class="sub">' + esc(r.k) + '</span></td><td>' + num(r.visitors) + '</td><td class="hide-sm">' + num(r.views) + '</td><td>' + dur(r.avgDur) + '</td><td class="hide-sm">' + (r.avgScroll == null ? '—' : Math.round(r.avgScroll) + '%') + '</td></tr>'
+          }).join('') : '<tr><td class="empty">No visits yet in this range.</td></tr>'
+
+          list('refs', d.refs, function (k) { return k === '(direct)' ? '<span class="muted">Direct / unknown</span>' : esc(k) })
+          list('cities', d.cities, function (k) { var m = k.split(', '); return flag(m[1]) + esc(m[0] === '?' ? 'Unknown city' : m[0]) })
+          list('countries', d.countries, function (k) { return k ? flag(k) + esc(countryName(k)) : '<span class="muted">Unknown</span>' })
+          list('devices', d.devices, esc)
+          list('browsers', (d.browsers || []).concat(d.oses || []).sort(function (a, b) { return b.visitors - a.visitors }), esc)
+          list('networks', d.networks, function (k) { return k ? esc(k) : '<span class="muted">Unknown</span>' })
+
+          var rec = d.recent || []
+          $('recent').innerHTML = rec.length ? '<tr><th>When</th><th style="text-align:left">Page</th><th style="text-align:left">Where</th><th class="hide-sm" style="text-align:left">Device</th><th>Time</th><th class="hide-sm">From</th></tr>' + rec.map(function (r) {
+            var place = [r.city, r.region && r.region !== r.city ? r.region : null].filter(Boolean).join(', ')
+            var name = (r.title || r.path).replace(/ - Ahilan Karuppusami$| \| Ahilan Karuppusami$/, '')
+            return '<tr title="visitor ' + esc(r.visitor) + (r.network ? ' · ' + esc(r.network) : '') + '"><td class="when">' + ago(r.ts) + '</td><td style="text-align:left" class="page">' + esc(name) + '</td><td style="text-align:left">' + flag(r.country) + esc(place || r.country || '—') + '</td><td class="hide-sm" style="text-align:left">' + esc([r.device, r.browser].filter(Boolean).join(' · ')) + '</td><td>' + dur(r.dur) + '</td><td class="hide-sm muted">' + esc(r.ref || '—') + '</td></tr>'
+          }).join('') : '<tr><td class="empty">Nobody yet.</td></tr>'
+
+          $('updated').textContent = 'Updated ' + new Date(d.generated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          paintTrack()
+        }
+
+        function list(id, rows, label) {
+          rows = (rows || []).slice(0, 10)
+          var max = Math.max.apply(null, rows.map(function (r) { return r.visitors }).concat(1))
+          $(id).innerHTML = rows.length ? rows.map(function (r) {
+            return '<tr><td><span class="fill" style="width:' + (r.visitors / max) * 100 + '%"></span><span class="name">' + label(r.k) + '</span></td><td>' + num(r.visitors) + '</td></tr>'
+          }).join('') : '<tr><td class="empty">Nothing yet.</td></tr>'
+        }
+
+        // one series (visitors) as bars; views ride along in the tooltip
+        function chart(d) {
+          var box = $('chart'), svg = box.querySelector('svg'), tip = box.querySelector('.tip')
+          var byKey = {}; (d.series || []).forEach(function (r) { byKey[r.k] = r })
+          var keys = []
+          var pad = function (n) { return (n < 10 ? '0' : '') + n }
+          var ymd = function (x) { return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()) }
+          if (d.hourly) {
+            for (var h = 23; h >= 0; h--) { var x = new Date(Date.now() - h * 3600000); keys.push(ymd(x) + ' ' + pad(x.getHours()) + ':00') }
+          } else if (d.days) {
+            for (var i = d.days - 1; i >= 0; i--) keys.push(ymd(new Date(Date.now() - i * 86400000)))
+          } else {
+            keys = (d.series || []).map(function (r) { return r.k })
+            if (keys.length) { var a = new Date(keys[0] + 'T00:00'), all = []; for (var c = new Date(a); c <= new Date(); c.setDate(c.getDate() + 1)) all.push(ymd(c)); keys = all }
+          }
+          var rows = keys.map(function (k) { return byKey[k] || { k: k, visitors: 0, views: 0 } })
+          $('chartNote').textContent = d.hourly ? 'per hour' : 'per day'
+          var W = box.clientWidth, H = box.clientHeight, top = 8, bottom = 22, left = 30
+          var max = Math.max.apply(null, rows.map(function (r) { return r.visitors }).concat(1))
+          var nice = max <= 4 ? 4 : Math.ceil(max / Math.pow(10, Math.floor(Math.log10(max))) ) * Math.pow(10, Math.floor(Math.log10(max)))
+          var n = rows.length || 1, slot = (W - left) / n, bw = Math.max(1, Math.min(28, slot - 2))
+          var y = function (v) { return H - bottom - (v / nice) * (H - top - bottom) }
+          var out = ''
+          ;[0, 0.5, 1].forEach(function (f) {
+            var v = Math.round(nice * f), yy = y(v)
+            out += '<line x1="' + left + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="rgba(39,50,63,' + (f ? 0.08 : 0.18) + ')" />'
+            out += '<text x="' + (left - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10" fill="#9ca3af">' + v + '</text>'
+          })
+          rows.forEach(function (r, i) {
+            var x = left + i * slot + (slot - bw) / 2, yy = y(r.visitors), h = H - bottom - yy
+            if (r.visitors) out += '<path d="M' + x + ',' + (H - bottom) + 'v' + -(h - Math.min(4, h)) + 'q0,' + -Math.min(4, h) + ' ' + Math.min(4, bw / 2) + ',' + -Math.min(4, h) + 'h' + (bw - 2 * Math.min(4, bw / 2)) + 'q' + Math.min(4, bw / 2) + ',0 ' + Math.min(4, bw / 2) + ',' + Math.min(4, h) + 'v' + (h - Math.min(4, h)) + 'z" fill="#27323f" />'
+            out += '<rect data-i="' + i + '" x="' + (left + i * slot) + '" y="' + top + '" width="' + slot + '" height="' + (H - top - bottom) + '" fill="transparent" />'
+          })
+          // a few dates along the bottom
+          var every = Math.max(1, Math.ceil(n / (W < 500 ? 4 : 7)))
+          rows.forEach(function (r, i) {
+            if (i % every && i !== n - 1) return
+            if (i !== n - 1 && n - 1 - i < every / 2) return
+            out += '<text x="' + (left + i * slot + slot / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#9ca3af">' + label(r.k) + '</text>'
+          })
+          svg.innerHTML = out
+          function label(k) {
+            if (d.hourly) { var hr = +k.slice(11, 13); return (hr % 12 || 12) + (hr < 12 ? 'a' : 'p') }
+            var dt = new Date(k + 'T00:00'); return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+          }
+          svg.onmousemove = function (e) {
+            var rr = e.target.getAttribute && e.target.getAttribute('data-i')
+            if (rr == null) { tip.style.opacity = 0; return }
+            var r = rows[+rr], sx = left + +rr * slot + slot / 2
+            tip.innerHTML = '<b>' + label(r.k) + (d.hourly ? '' : '') + '</b><br>' + r.visitors + ' visitor' + (r.visitors === 1 ? '' : 's') + ' · ' + r.views + ' view' + (r.views === 1 ? '' : 's')
+            tip.style.left = Math.max(60, Math.min(W - 60, sx)) + 'px'; tip.style.top = y(r.visitors) + 'px'; tip.style.opacity = 1
+          }
+          svg.onmouseleave = function () { tip.style.opacity = 0 }
+        }
+
+        var last = null
+        addEventListener('resize', function () { clearTimeout(last); last = setTimeout(load, 200) })
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && get('ak-token')) load() })
+        setInterval(function () { if (document.visibilityState === 'visible' && get('ak-token')) load() }, 60000)
+        load()
+      })()
+    </script>
+  </body>
+</html>

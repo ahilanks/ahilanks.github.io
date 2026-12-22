@@ -123,17 +123,54 @@ function figureNodeView() {
       fig.insertBefore(grip, caption)
       wireDragMove(grip)
     }
-    // `pair` on a figure puts it and the figure right after it side by side (CSS only shows
-    // the button when another figure follows, and not on the second figure of a pair).
-    const pairBtn = mkFigBtn('fig-pair-btn', '', () => {
-      const pos = getPos()
-      if (typeof pos !== 'number') return
-      editor.chain().command(({ tr }) => { tr.setNodeAttribute(pos, 'pair', !node.attrs.pair); return true }).run()
+    /* Layout of this figure and the ones right after it (CSS shows the control only when
+       another figure follows, and never on the later figures of a pair or carousel):
+         One after another — the default
+         Side by side       — `pair`: this figure and the next, half width each
+         Carousel           — `carousel`: this figure and every figure straight after it,
+                              one at a time with small dots to move between them (carousel.js) */
+    const layout = document.createElement('div')
+    layout.className = 'fig-layout'
+    layout.setAttribute('contenteditable', 'false')
+    const LAYOUTS = [['stack', 'One after another'], ['pair', 'Side by side'], ['carousel', 'Carousel']]
+    const layoutBtns = LAYOUTS.map(([k, label]) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'fig-btn fig-layout-btn'; b.textContent = label; b.dataset.k = k
+      b.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation() })
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setLayout(k) })
+      layout.appendChild(b)
+      return b
     })
+    fig.insertBefore(layout, caption)
+    function setLayout(k) {
+      let pos = getPos()
+      if (typeof pos !== 'number') return
+      editor.chain().command(({ tr }) => {
+        // a later picture of a carousel speaks for the whole carousel: its first figure
+        if (fig.classList.contains('cr-member') && !fig.classList.contains('cr-first')) {
+          const $p = tr.doc.resolve(pos), parent = $p.parent
+          let i = $p.index()
+          while (i > 0 && parent.child(i - 1).type.name === 'figure' && !parent.child(i).attrs.carousel) { i--; pos -= parent.child(i).nodeSize }
+        }
+        tr.setNodeAttribute(pos, 'pair', k === 'pair')
+        tr.setNodeAttribute(pos, 'carousel', k === 'carousel')
+        if (k === 'carousel') {
+          // the figures that join it are plain members: no layout of their own
+          let p = pos + tr.doc.nodeAt(pos).nodeSize, n
+          while ((n = tr.doc.nodeAt(p)) && n.type.name === 'figure') {
+            if (n.attrs.pair || n.attrs.carousel) { tr.setNodeAttribute(p, 'pair', false); tr.setNodeAttribute(p, 'carousel', false) }
+            p += n.nodeSize
+          }
+        }
+        return true
+      }).run()
+    }
     applyPair()
     function applyPair() {
       if (node.attrs.pair) fig.dataset.pair = ''; else delete fig.dataset.pair
-      pairBtn.textContent = node.attrs.pair ? 'Stack' : 'Side by side'
+      if (node.attrs.carousel) fig.dataset.carousel = ''; else delete fig.dataset.carousel
+      const cur = node.attrs.carousel ? 'carousel' : node.attrs.pair ? 'pair' : 'stack'
+      layoutBtns.forEach((b) => b.classList.toggle('on', b.dataset.k === cur))
     }
 
     function applyWidth() {
@@ -371,7 +408,7 @@ function figureNodeView() {
       },
       // PM manages only the caption; everything else (img load, resize style/data-w) is ours.
       ignoreMutation(m) { return !caption.contains(m.target) || m.target === caption },
-      stopEvent(e) { return !!(e.target && e.target.closest && e.target.closest('.fig-btn')) },
+      stopEvent(e) { return !!(e.target && e.target.closest && e.target.closest('.fig-btn, .fig-layout')) },
     }
   }
 }
@@ -391,6 +428,7 @@ export const Figure = Node.create({
       vid: { default: null, parseHTML: (el) => el.getAttribute('data-vid') || null },
       muted: { default: false, parseHTML: (el) => el.hasAttribute('data-muted') },
       pair: { default: false, parseHTML: (el) => el.hasAttribute('data-pair') },
+      carousel: { default: false, parseHTML: (el) => el.hasAttribute('data-carousel') },
       crop: { default: null, parseHTML: (el) => el.getAttribute('data-crop') || null },
       alt: { default: '', parseHTML: (el) => (el.querySelector('img') && el.querySelector('img').getAttribute('alt')) || '' },
     }
@@ -405,6 +443,7 @@ export const Figure = Node.create({
     if (isVideo && node.attrs.vid) figAttrs['data-vid'] = node.attrs.vid
     if (isVideo && node.attrs.crop) figAttrs['data-crop'] = node.attrs.crop
     if (node.attrs.pair) figAttrs['data-pair'] = ''
+    if (node.attrs.carousel) figAttrs['data-carousel'] = ''
     if (isVideo && node.attrs.muted) figAttrs['data-muted'] = ''
     const media = isVideo
       ? ['video', { controls: 'true', playsinline: 'true', preload: 'metadata', ...(node.attrs.muted ? { muted: 'true' } : {}) }]

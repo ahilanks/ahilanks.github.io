@@ -10,6 +10,7 @@ import { setupStyle } from './style.js'
 import { PoemDates, setPoemDates } from './poem-dates.js'
 import { SectionFocus, setupSectionFocus } from './focus.js'
 import { Figure } from './nodes/figure.js'
+import { Carousel } from './carousel.js'
 import { Collapsible } from './nodes/collapsible.js'
 import { Canvas, activeCanvas, canvasToDoc } from './nodes/canvas.js'
 import { setupDiagramChat } from './nodes/diagram-chat.js'
@@ -130,6 +131,7 @@ export const editor = new Editor({
     BlockMath,
     FootnoteRef,
     Figure,
+    Carousel,
     Collapsible,
     Canvas.configure({ getDocId: () => getDocId() }),
     HtmlEmbed,

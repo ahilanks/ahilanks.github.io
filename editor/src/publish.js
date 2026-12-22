@@ -100,7 +100,7 @@ function randomToken() {
 // should reach the public static site. Runs on the detached publish clone.
 const SANITIZE_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'NOSCRIPT', 'SVG', 'MATH'])
 const SANITIZE_ALLOW = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'A', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'CODE', 'PRE', 'SUP', 'SUB', 'HR', 'FIGURE', 'IMG', 'FIGCAPTION', 'SPAN', 'DIV', 'VIDEO', 'DETAILS', 'SUMMARY'])
-const SANITIZE_ATTRS = { A: ['href', 'target', 'rel'], IMG: ['src', 'alt', 'width', 'height', 'style'], VIDEO: ['src', 'controls', 'playsinline', 'preload', 'loop', 'muted', 'poster', 'width', 'height'], SPAN: ['data-tex', 'data-display'], DIV: ['data-tex', 'data-display', 'data-h', 'data-x', 'data-y', 'data-w', 'data-fs', 'data-left', 'data-width', 'data-dy', 'data-embed'], P: ['data-levels', 'data-anchor'], SUP: ['data-fn'], H2: ['data-anchor', 'data-detail', 'data-detail-sum'], H3: ['data-anchor', 'data-detail', 'data-detail-sum'], H4: ['data-anchor', 'data-detail', 'data-detail-sum'], SUMMARY: ['data-level', 'data-anchor'], FIGURE: ['data-w', 'data-pair', 'data-crop'] }
+const SANITIZE_ATTRS = { A: ['href', 'target', 'rel'], IMG: ['src', 'alt', 'width', 'height', 'style'], VIDEO: ['src', 'controls', 'playsinline', 'preload', 'loop', 'muted', 'poster', 'width', 'height'], SPAN: ['data-tex', 'data-display'], DIV: ['data-tex', 'data-display', 'data-h', 'data-x', 'data-y', 'data-w', 'data-fs', 'data-left', 'data-width', 'data-dy', 'data-embed'], P: ['data-levels', 'data-anchor'], SUP: ['data-fn'], H2: ['data-anchor', 'data-detail', 'data-detail-sum'], H3: ['data-anchor', 'data-detail', 'data-detail-sum'], H4: ['data-anchor', 'data-detail', 'data-detail-sum'], SUMMARY: ['data-level', 'data-anchor'], FIGURE: ['data-w', 'data-pair', 'data-crop', 'data-carousel'] }
 function sanitizeNode(root) {
   root.querySelectorAll('*').forEach((el) => {
     // root.contains (not isConnected): the tree is detached, so isConnected is always false
@@ -215,7 +215,26 @@ function holdBackSections(bodyHtml) {
 // math nodes -> $..$ / $$..$$ text for KaTeX auto-render, footnote refs -> numbered anchors.
 // Also gives every non-empty H2/H3 an id and returns the contents-panel entries
 // ({ id, text, level, n }, where n is the §-number counted over H2s only).
+// A carousel figure and every figure straight after it → one swipeable strip
+// (<div class="carousel"><div class="cr-track">figures</div></div>); the page's crSlide()
+// adds the dots and arrows. Members drop their own layout (pair/carousel).
+function wrapCarousels(root) {
+  root.querySelectorAll('figure[data-carousel]').forEach((first) => {
+    if (!root.contains(first) || first.parentElement.classList.contains('cr-track')) return
+    const figs = [first]
+    let n = first.nextElementSibling
+    while (n && n.tagName === 'FIGURE' && /\b(img|video)-block\b/.test(n.className)) { figs.push(n); n = n.nextElementSibling }
+    figs.forEach((f) => { f.removeAttribute('data-carousel'); f.removeAttribute('data-pair') })
+    if (figs.length < 2) return
+    const wrap = document.createElement('div'); wrap.className = 'carousel'
+    const track = document.createElement('div'); track.className = 'cr-track'
+    first.before(wrap); wrap.appendChild(track)
+    figs.forEach((f) => track.appendChild(f))
+  })
+}
+
 function bodyToPublishHtml(clone, { sliders = true, poemDates = false } = {}) {
+  wrapCarousels(clone)
   // a poem's own date (Style → Dates → Under each poem) → a line under its heading
   clone.querySelectorAll('[data-date]').forEach((h) => {
     const date = (h.getAttribute('data-date') || '').trim()
@@ -1406,6 +1425,80 @@ function tocFade() {
   sleepSoon()
 }
 
+/* ------------------------------------------------------ image carousel (page) */
+// Runs INSIDE the published article (embedded via crSlide.toString(), so keep it
+// self-contained). Each .carousel is a horizontal scroll-snap strip — swipe on a phone,
+// trackpad-scroll on a laptop — plus a row of small dots (one per picture, the current one
+// dark) and, on hover, prev/next arrows. Arrow keys move it once it has focus.
+function crSlide() {
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+  Array.prototype.forEach.call(document.querySelectorAll('.carousel'), function (c) {
+    var track = c.querySelector('.cr-track')
+    var figs = track ? Array.prototype.slice.call(track.children) : []
+    if (figs.length < 2) return
+    track.tabIndex = 0
+    track.setAttribute('role', 'region')
+    track.setAttribute('aria-label', 'Image carousel, ' + figs.length + ' pictures')
+    var nav = document.createElement('div')
+    nav.className = 'cr-dots'
+    var dots = figs.map(function (f, i) {
+      var b = document.createElement('button')
+      b.type = 'button'
+      b.setAttribute('aria-label', 'Picture ' + (i + 1) + ' of ' + figs.length)
+      b.addEventListener('click', function () { go(i) })
+      nav.appendChild(b)
+      return b
+    })
+    c.appendChild(nav)
+    function arrow(cls, label, glyph, d) {
+      var b = document.createElement('button')
+      b.type = 'button'; b.className = 'cr-arrow ' + cls; b.setAttribute('aria-label', label); b.textContent = glyph
+      b.addEventListener('click', function () { go(cur + d) })
+      c.appendChild(b)
+      return b
+    }
+    var prev = arrow('prev', 'Previous picture', '\u2039', -1)
+    var next = arrow('next', 'Next picture', '\u203A', 1)
+    var cur = -1
+    function mark(i) {
+      if (i === cur) return
+      cur = i
+      dots.forEach(function (d, j) { d.setAttribute('aria-current', j === i ? 'true' : 'false') })
+      prev.disabled = i === 0
+      next.disabled = i === figs.length - 1
+      fit()
+    }
+    // the strip takes the height of the picture showing (no tall gap under a short one),
+    // and the arrows sit at that picture's middle
+    function fit() {
+      var f = figs[cur]
+      if (!f) return
+      var h = f.offsetHeight
+      if (h) { track.style.height = h + 'px'; prev.style.top = next.style.top = (f.querySelector('img, video') || f).offsetHeight / 2 + 'px' }
+    }
+    figs.forEach(function (f) { var m = f.querySelector('img'); if (m && !m.complete) m.addEventListener('load', fit) })
+    addEventListener('resize', fit)
+    function go(i) {
+      i = Math.max(0, Math.min(figs.length - 1, i))
+      track.scrollTo({ left: figs[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth' })
+      mark(i)
+    }
+    var t = 0
+    track.addEventListener('scroll', function () {
+      cancelAnimationFrame(t)
+      t = requestAnimationFrame(function () {
+        var w = track.clientWidth || 1
+        mark(Math.max(0, Math.min(figs.length - 1, Math.round(track.scrollLeft / w))))
+      })
+    }, { passive: true })
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1) }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1) }
+    })
+    mark(0)
+  })
+}
+
 /* ------------------------------------------------------ video autoplay (page) */
 // Runs INSIDE the published article (embedded via vidPlay.toString(), so keep it
 // self-contained). Each video plays by itself ONCE, the first time the reader scrolls it
@@ -1754,6 +1847,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
   const subtitle = escapeHtml(subtitleText)
   const hasToc = !!(toc && toc.length)
   const hasVideo = /<video\b/.test(bodyHtml)
+  const hasCarousel = bodyHtml.includes('class="cr-track"')
   const up = draft ? '../../' : '../'
 
   // Contents panel: fixed top-left, §-numbered H2s + indented H3s/H4s (sub-entries only
@@ -1912,6 +2006,21 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     '      figure[data-pair]:has(+ figure) img, figure[data-pair]:has(+ figure) video, figure[data-pair]:has(+ figure) + figure img, figure[data-pair]:has(+ figure) + figure video { width:100%; }',
     '      @media (max-width:560px) { figure[data-pair]:has(+ figure), figure[data-pair]:has(+ figure) + figure { display:block; width:auto !important; margin:1.8rem auto !important; } }',
     '      figcaption { margin-top:0.5rem; font-size:0.9rem; color:var(--muted); }',
+    hasCarousel ? '      .carousel { position:relative; margin:1.8rem auto; }' : '',
+    hasCarousel ? '      .cr-track { position:relative; display:flex; align-items:flex-start; overflow-x:auto; overflow-y:hidden; transition:height 0.25s ease; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; outline:none; }' : '',
+    hasCarousel ? '      .cr-track::-webkit-scrollbar { display:none; }' : '',
+    hasCarousel ? '      .cr-track > figure { flex:0 0 100%; width:100% !important; margin:0 !important; scroll-snap-align:center; scroll-snap-stop:always; }' : '',
+    hasCarousel ? '      .cr-track > figure img, .cr-track > figure video { width:auto; max-width:100%; max-height:72vh; }' : '',
+    hasCarousel ? '      .cr-dots { display:flex; justify-content:center; margin-top:0.35rem; }' : '',
+    hasCarousel ? '      .cr-dots button { width:22px; height:22px; padding:0; border:none; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }' : '',
+    hasCarousel ? '      .cr-dots button::before { content:""; width:7px; height:7px; border-radius:50%; background:rgba(39,50,63,0.22); transition:background 0.15s, transform 0.15s; }' : '',
+    hasCarousel ? '      .cr-dots button:hover::before { background:rgba(39,50,63,0.45); }' : '',
+    hasCarousel ? '      .cr-dots button[aria-current="true"]::before { background:var(--text-color); transform:scale(1.1); }' : '',
+    hasCarousel ? '      .cr-arrow { position:absolute; top:40%; transform:translateY(-50%); width:36px; height:36px; padding:0; border:none; border-radius:50%; background:rgba(20,24,30,0.5); color:#fff; font:20px/1 system-ui, sans-serif; cursor:pointer; opacity:0; transition:opacity 0.15s; display:flex; align-items:center; justify-content:center; }' : '',
+    hasCarousel ? '      .cr-arrow.prev { left:10px; } .cr-arrow.next { right:10px; }' : '',
+    hasCarousel ? '      .carousel:hover .cr-arrow:not([disabled]), .cr-arrow:focus-visible { opacity:1; }' : '',
+    hasCarousel ? '      @media (hover:none) { .cr-arrow { display:none; } }' : '',
+    hasCarousel ? '      @media print { .cr-track { display:block; overflow:visible; } .cr-track > figure { margin:1.8rem auto !important; } .cr-dots, .cr-arrow { display:none; } }' : '',
     '      .in-progress { color:#a8483a; font-style:italic; }',
     hasDetail ? DETAIL_CSS.split('\n').map((l) => '      ' + l).join('\n') : '',
     hasCollapsibles ? '      details.collapsible { margin:1.25rem 0; }' : '',
@@ -2079,6 +2188,7 @@ function buildArticleHtml({ titleText, subtitleText, dateStr, minutes, argMinute
     hasCollapsibles ? '    <script>(' + collapsibleReveal.toString() + ')();</script>' : '',
     hasParaLinks ? '    <script>(' + paraPeek.toString() + ')();</script>' : '',
     hasVideo ? '    <script>(' + vidPlay.toString() + ')();</script>' : '',
+    hasCarousel ? '    <script>(' + crSlide.toString() + ')();</script>' : '',
     hasEmbed ? '    <script>(' + embedResize.toString() + ')();</script>' : '',
     bodyHtml.includes('canvas-item') ? '    <script>(' + canvasPlace.toString() + ')();</script>' : '',
     '    <script defer src="/a.js"></script>', // visit analytics (a.js → analytics/worker.js)

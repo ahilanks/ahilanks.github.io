@@ -254,10 +254,27 @@ figure.drag-source { opacity: 0.35; }
 }
 .fig-crop-btn { right: 8px; }
 .fig-mute-btn { right: 64px; }
-.fig-pair-btn { left: 8px; display: none; }
-figure:has(+ figure) > .fig-pair-btn { display: block; }
-figure[data-pair] + figure > .fig-pair-btn { display: none; }
-figure:hover > .fig-btn, .fig-btn:focus-visible { opacity: 1; }
+/* layout of a run of figures: One after another / Side by side / Carousel (figure.js) */
+.fig-layout { position: absolute; top: 8px; left: 8px; z-index: 2; display: none; gap: 2px; padding: 2px;
+  border-radius: 8px; background: rgba(0,0,0,.6); opacity: 0; transition: opacity 0.15s; }
+.fig-layout .fig-btn { position: static; opacity: 1; border: none; background: none; color: rgba(255,255,255,.78); padding: 3px 8px; }
+.fig-layout .fig-btn:hover { color: #fff; background: rgba(255,255,255,.12); }
+.fig-layout .fig-btn.on { background: rgba(255,255,255,.92); color: #111; }
+figure:has(+ figure) > .fig-layout { display: flex; }
+figure[data-pair] + figure > .fig-layout { display: none; }
+/* in a carousel the picture showing carries the control (for the whole carousel) */
+figure.cr-member > .fig-layout { display: flex; }
+figure.cr-member > .fig-layout .fig-btn.on { background: none; color: rgba(255,255,255,.78); }
+figure.cr-member > .fig-layout .fig-btn[data-k="carousel"] { background: rgba(255,255,255,.92); color: #111; }
+figure:hover > .fig-btn, .fig-btn:focus-visible, figure:hover > .fig-layout, .fig-layout:focus-within { opacity: 1; }
+/* a carousel (carousel.js): one figure at a time, small dots underneath to switch */
+.ProseMirror figure.cr-hide { display: none; }
+.ProseMirror figure.cr-member { margin-bottom: 0.4rem; }
+.cr-dots { display: flex; justify-content: center; gap: 0; margin: 0 0 1.6rem; user-select: none; }
+.cr-dot { width: 22px; height: 22px; padding: 0; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.cr-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(39,50,63,0.22); transition: background 0.15s, transform 0.15s; }
+.cr-dot:hover::before { background: var(--faint); }
+.cr-dot.on::before { background: var(--text); transform: scale(1.1); }
 /* videos move by this grip (their own drags belong to the native controls) */
 .fig-grip {
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2;
@@ -267,7 +284,7 @@ figure:hover > .fig-btn, .fig-btn:focus-visible { opacity: 1; }
 }
 .fig-grip:active { cursor: grabbing; }
 figure:hover > .fig-grip { opacity: 1; }
-@media (hover: none) { .fig-btn, .fig-grip { opacity: 0.85; } }
+@media (hover: none) { .fig-btn, .fig-grip, .fig-layout { opacity: 0.85; } }
 /* a pair sits side by side, half width each (their own resize width is ignored) */
 figure[data-pair]:has(+ figure), figure[data-pair]:has(+ figure) + figure {
   display: inline-block; vertical-align: top; width: calc(50% - 0.6rem) !important; margin: 1.8rem 0 !important;

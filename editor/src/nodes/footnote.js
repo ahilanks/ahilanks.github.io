@@ -40,7 +40,12 @@ export const FootnoteRef = Node.create({
       dom.textContent = '•' // reconcileFootnotes sets the actual number
       return {
         dom,
-        update(next) { return next.type === node.type }, // keep our dom (and its number)
+        update(next) { // keep our dom (and its number); follow an id change (splitSharedRefs)
+          if (next.type !== node.type) return false
+          if (next.attrs.fnId !== node.attrs.fnId) dom.dataset.fn = next.attrs.fnId
+          node = next
+          return true
+        },
         ignoreMutation() { return true },
       }
     }
@@ -600,10 +605,39 @@ function setupTrip(editor) {
   }
 }
 
+/* Copying text that holds a footnote marker (copy + paste, not cut) brings the marker's id
+ * along, so two markers would share one note: the list can hold it at only one of their
+ * numbers, and the other number goes missing (10 → 14). The first marker in the text keeps
+ * the note; each later copy gets a new id and its own copy of the note's text, the way a
+ * word processor duplicates a copied footnote. Kept out of undo history, so undoing the
+ * paste removes the copy (its note then waits as an orphan) instead of re-sharing the id. */
+function splitSharedRefs(editor, fnList) {
+  const seen = new Set(), dupes = []
+  editor.state.doc.descendants((n, pos) => {
+    if (n.type.name !== 'footnoteRef') return
+    if (seen.has(n.attrs.fnId)) dupes.push({ pos, node: n }); else seen.add(n.attrs.fnId)
+  })
+  if (!dupes.length) return
+  const tr = editor.state.tr
+  dupes.forEach(({ pos, node }) => {
+    const id = uid()
+    tr.setNodeMarkup(pos, null, { ...node.attrs, fnId: id })
+    const li = createFnEntry(id)
+    const src = fnList.querySelector('li[data-fn="' + CSS.escape(node.attrs.fnId) + '"] .fn-body')
+    const body = li.querySelector('.fn-body')
+    if (src) body.innerHTML = src.innerHTML
+    markBlank(body)
+    fnList.appendChild(li)
+  })
+  tr.setMeta('addToHistory', false)
+  editor.view.dispatch(tr)
+}
+
 let lastSig = null // null, not '': a draft with no refs must still get one full pass
 export function reconcileFootnotes(editor) {
   const fnList = $('fnList'); const section = $('footnotes')
   if (!fnList || !section) return
+  splitSharedRefs(editor, fnList)
   fnList.querySelectorAll('.fn-body').forEach((b) => { normalizeFnBody(b); markBlank(b) })
   const refs = Array.from(editor.view.dom.querySelectorAll('.fn-ref'))
   const seen = new Set(refs.map((r) => r.dataset.fn))

@@ -590,7 +590,7 @@ export function embedsForPublish(root) {
 }
 
 export const EMBED_CSS = [
-  '.embed { margin:1.8rem 0; }',
+  '.embed { margin:1.8rem 0 1rem; }',
   '.embed iframe { display:block; width:100%; height:320px; border:0; }',
   '@media (max-width:560px) { .embed { width:auto !important; } }', // a shrunken diagram would be tiny on a phone
 ].join('\n')

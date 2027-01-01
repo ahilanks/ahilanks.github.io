@@ -588,9 +588,16 @@ def _exclude_oversized():
 
 
 def git_sync(reason="update"):
-    """Commit any changes in ./drafts/ and push to the private remote."""
+    """Commit any changes in ./drafts/ and push to the private remote.
+
+    Two steps, reported separately so a bad connection can't hide that the work is safe:
+    the commit is the LOCAL backup (the draft files on disk + a snapshot in drafts/.git,
+    which History → Versions reads), the push copies it to GitHub. With no internet the
+    commit still happens; the unpushed commits go up on the next backup or auto-push.
+    A manual backup gives GitHub 25s (spotty wifi shouldn't freeze the button for two
+    minutes); the background auto-push keeps the longer 120s."""
     if not os.path.isdir(os.path.join(DRAFTS_DIR, ".git")):
-        LAST_PUSH.update(time=human_now(), ok=False, detail="drafts/ is not a git repo")
+        LAST_PUSH.update(time=human_now(), ok=False, local=False, detail="drafts/ is not a git repo")
         return dict(LAST_PUSH)
     with GIT_LOCK:
         try:
@@ -598,23 +605,29 @@ def git_sync(reason="update"):
             kept_local = _exclude_oversized()   # never let a >95MB file break the push
             status = _git(["status", "--porcelain"]).stdout.strip()
             committed = False
+            local = True                         # nothing changed = already saved locally
             if status:
                 c = _git(["commit", "-m", f"drafts: {reason} ({human_now()})"])
                 committed = c.returncode == 0
+                local = committed
             try:
-                push = _git(["push", "origin", "main"], timeout=120)  # never hold GIT_LOCK forever
+                push = _git(["push", "origin", "main"], timeout=25 if reason == "manual" else 120)  # never hold GIT_LOCK forever
             except subprocess.TimeoutExpired:
                 push = subprocess.CompletedProcess([], 1, "", "timed out talking to GitHub (will retry)")
             ok = push.returncode == 0
             if ok:
                 detail = f"pushed ({reason})" if committed else f"up to date ({reason})"
             else:
-                detail = "push failed: " + (push.stderr.strip() or "unknown error")
+                err = (push.stderr or "").strip()
+                offline = bool(re.search(r"timed out|could not resolve|unable to access|network|connection|ssl|early eof", err, re.I))
+                why = "no internet" if offline else (err.splitlines()[-1] if err else "unknown error")
+                detail = ("saved locally; GitHub upload failed (" + why + "), will retry automatically") if local \
+                    else "push failed: " + (err or "unknown error")
             if kept_local:
                 detail += f"; {len(kept_local)} large file(s) too big for GitHub — kept local-only"
-            LAST_PUSH.update(time=human_now(), ok=ok, detail=detail)
+            LAST_PUSH.update(time=human_now(), ok=ok, local=local, local_ts=int(time.time()) if local else LAST_PUSH.get("local_ts"), detail=detail)
         except Exception as e:
-            LAST_PUSH.update(time=human_now(), ok=False, detail=f"error: {e}")
+            LAST_PUSH.update(time=human_now(), ok=False, local=False, detail=f"error: {e}")
     return dict(LAST_PUSH)
 
 
@@ -634,6 +647,7 @@ def push_status():
             up_ts = _git(["log", "-1", "--format=%ct", "@{u}"])
         ahead_n = int(ahead.stdout.strip() or "0") if ahead.returncode == 0 else 1
         s["synced"] = (not dirty) and ahead_n == 0
+        s["unpushed"] = ahead_n  # local snapshots waiting for GitHub
         if up_ts.returncode == 0 and up_ts.stdout.strip():
             s["last_push_ts"] = int(up_ts.stdout.strip())
     except Exception:

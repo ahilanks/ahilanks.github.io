@@ -557,7 +557,9 @@ export function setupDrafts({ editor, currentSnapshot, applySnapshot, getDocId, 
       // cloud icon goes green when everything is pushed (up to date), gray otherwise
       if (btn) btn.classList.toggle('synced', status.ok !== false && !!status.synced)
       if (txt) txt.title = status.detail || ''
-      if (status.ok === false) show('⚠ ' + t, '#c0392b')
+      // the last GitHub upload failed but the drafts are committed on this Mac: amber, not an error
+      if (status.ok === false && status.local) show('Saved locally' + (status.unpushed ? ' · not uploaded' : ''), '#b7791f')
+      else if (status.ok === false) show('⚠ ' + t, '#c0392b')
       else show(t, '#999') // just "6m ago", gray
     }
     const refresh = async () => {
@@ -598,7 +600,13 @@ export function setupDrafts({ editor, currentSnapshot, applySnapshot, getDocId, 
         }
         if (!(await SYNC.push())) throw new Error('drafts not saved to the server')
         const res = await (await fetch('/api/push', { method: 'POST' })).json()
-        if (res && res.ok === false) {
+        if (res && res.ok === false && res.local) {
+          // no internet (or GitHub down): the drafts are on disk and snapshotted in drafts/.git;
+          // the server uploads them on the next backup or auto-push (~5 min)
+          lastBackupOk = true
+          show('Saved locally ✓ · will upload when online', '#b7791f')
+          if (txt) txt.title = res.detail || ''
+        } else if (res && res.ok === false) {
           show('⚠ backup failed', '#c0392b')
           if (txt) txt.title = res.detail || ''
         } else {

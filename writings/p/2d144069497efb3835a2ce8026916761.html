@@ -709,5 +709,36 @@
   })
 })();</script>
     <script defer src="/a.js"></script>
+    <script>(function copyLink() {
+  var meta = document.querySelector('.meta')
+  if (!meta || meta.querySelector('.copy-link')) return
+  var st = document.createElement('style')
+  st.textContent = '.copy-link{display:inline-flex;align-items:center;gap:0.3em;margin-left:0.15em;padding:0.1em 0.4em;border:0;border-radius:6px;background:none;color:var(--muted);font:inherit;font-size:0.9em;cursor:pointer;transition:color .15s,background .15s}' +
+    '.copy-link:hover,.copy-link:focus-visible{color:var(--text-color);background:rgba(39,50,63,0.07)}' +
+    '.copy-link svg{width:0.95em;height:0.95em}.copy-link.done{color:#3e8e53}@media print{.copy-link{display:none}}'
+  document.head.appendChild(st)
+  var b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'copy-link'
+  var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>'
+  var check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  function label(done) { b.innerHTML = (done ? check : icon) + '<span>' + (done ? 'Copied' : 'Copy link') + '</span>'; b.classList.toggle('done', done) }
+  label(false)
+  var t = 0
+  b.addEventListener('click', function () {
+    var url = location.href.split('#')[0]
+    function ok() { label(true); clearTimeout(t); t = setTimeout(function () { label(false) }, 1600) }
+    function fallback() {
+      var ta = document.createElement('textarea')
+      ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0'
+      document.body.appendChild(ta); ta.select()
+      try { document.execCommand('copy'); ok() } catch (e) {}
+      ta.remove()
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback)
+    else fallback()
+  })
+  meta.appendChild(b) // last: after the date and its provenance toggle, if any
+})();</script>
   </body>
 </html>

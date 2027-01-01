@@ -115,5 +115,36 @@
       <div class="canvas-block" style="aspect-ratio:100 / 137;"><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(4 * 1cqw);font-size:calc(3.3 * 1cqw);"><div><b>Self-Governance</b></div></div><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(8.96 * 1cqw);font-size:calc(1.9 * 1cqw);"><div>Nov 12, 2026</div></div><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(13.28 * 1cqw);font-size:calc(2.5 * 1cqw);"><div>From <a href="https://www.britannica.com/event/Reign-of-Terror">guillotined</a> monarchies,</div><div>rose the heads of representation.</div><div><br></div><div>As more hands signed the <a href="https://oll.libertyfund.org/publications/reading-room/2023-10-31-temnick-thomas-hobbes-leviathan">contract</a>,</div><div>good or bad,</div><div>fate was tied to the many.</div><div><br></div><div>Every vote in history had borders.</div><div>Every one could be tried again.</div><div><br></div><div>But now, before us stands a<em> </em><a href="https://www.astralcodexten.com/p/against-against-handover?hide_intro_popup=true">decision</a></div><div>heavier than all the hands ever raised.</div><div><br></div><div>It will reach every shore</div><div>and the stars past them.</div><div>It may be the last ballot we ever cast.</div><div><br></div><div>Will we leave it to the few?</div></div><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(82.14 * 1cqw);font-size:calc(3.3 * 1cqw);"><div><b>Sibling Rivalry</b></div></div><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(87.11 * 1cqw);font-size:calc(1.9 * 1cqw);"><div>Nov 13, 2026</div></div><div class="cv-box cv-text" style="left:calc(6 * 1cqw);top:calc(91.43 * 1cqw);font-size:calc(2.5 * 1cqw);"><div>I’ve always been the older brother.</div><div>All that we shared was mine.</div><div><br></div><div>Now, so late in life:</div><div>It seems I will be getting an older brother,</div><div>along with all of humanity.</div><div><br></div><div>Will you share with me?</div></div><div class="cv-box cv-image" style="left:calc(65.93 * 1cqw);top:calc(5.77 * 1cqw);width:calc(30 * 1cqw);"><img src="../media/before-and-after-handover-c4c16bc12f8b.jpg" alt=""></div></div><p></p>
     </main>
     <script defer src="/a.js"></script>
+    <script>(function copyLink() {
+  var meta = document.querySelector('.meta')
+  if (!meta || meta.querySelector('.copy-link')) return
+  var st = document.createElement('style')
+  st.textContent = '.copy-link{display:inline-flex;align-items:center;gap:0.3em;margin-left:0.15em;padding:0.1em 0.4em;border:0;border-radius:6px;background:none;color:var(--muted);font:inherit;font-size:0.9em;cursor:pointer;transition:color .15s,background .15s}' +
+    '.copy-link:hover,.copy-link:focus-visible{color:var(--text-color);background:rgba(39,50,63,0.07)}' +
+    '.copy-link svg{width:0.95em;height:0.95em}.copy-link.done{color:#3e8e53}@media print{.copy-link{display:none}}'
+  document.head.appendChild(st)
+  var b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'copy-link'
+  var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>'
+  var check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  function label(done) { b.innerHTML = (done ? check : icon) + '<span>' + (done ? 'Copied' : 'Copy link') + '</span>'; b.classList.toggle('done', done) }
+  label(false)
+  var t = 0
+  b.addEventListener('click', function () {
+    var url = location.href.split('#')[0]
+    function ok() { label(true); clearTimeout(t); t = setTimeout(function () { label(false) }, 1600) }
+    function fallback() {
+      var ta = document.createElement('textarea')
+      ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0'
+      document.body.appendChild(ta); ta.select()
+      try { document.execCommand('copy'); ok() } catch (e) {}
+      ta.remove()
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback)
+    else fallback()
+  })
+  meta.appendChild(b) // last: after the date and its provenance toggle, if any
+})();</script>
   </body>
 </html>

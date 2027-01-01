@@ -645,11 +645,15 @@ def push_status():
             dirty = bool(_git(["status", "--porcelain"]).stdout.strip())
             ahead = _git(["rev-list", "--count", "@{u}..HEAD"])
             up_ts = _git(["log", "-1", "--format=%ct", "@{u}"])
+            head_ts = _git(["log", "-1", "--format=%ct", "HEAD"])  # newest local snapshot
         ahead_n = int(ahead.stdout.strip() or "0") if ahead.returncode == 0 else 1
         s["synced"] = (not dirty) and ahead_n == 0
         s["unpushed"] = ahead_n  # local snapshots waiting for GitHub
         if up_ts.returncode == 0 and up_ts.stdout.strip():
             s["last_push_ts"] = int(up_ts.stdout.strip())
+        if head_ts.returncode == 0 and head_ts.stdout.strip():
+            s["local_ts"] = int(head_ts.stdout.strip())
+        s["dirty"] = dirty  # edits on disk since that snapshot
     except Exception:
         pass
     return s

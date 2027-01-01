@@ -549,6 +549,23 @@ export function setupDrafts({ editor, currentSnapshot, applySnapshot, getDocId, 
       if (h < 24) return h + 'h ago'
       return Math.floor(h / 24) + 'd ago'
     }
+    // hover text on the time: when GitHub last got the drafts, and when this Mac last snapshotted them
+    const when = (ts) => {
+      const d = new Date(ts * 1000), now = new Date()
+      const day = d.toDateString() === now.toDateString() ? 'today'
+        : d.toDateString() === new Date(now - 864e5).toDateString() ? 'yesterday'
+        : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      return day + ' at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + ' (' + ago(ts) + ')'
+    }
+    const tip = (st) => {
+      const lines = [
+        'GitHub: ' + (st.last_push_ts ? 'backed up ' + when(st.last_push_ts) : 'never backed up'),
+        'This Mac: ' + (st.local_ts ? 'saved ' + when(st.local_ts) : 'no snapshot yet'),
+      ]
+      if (st.unpushed) lines.push(st.unpushed + ' local snapshot' + (st.unpushed > 1 ? 's' : '') + ' waiting to upload')
+      if (st.ok === false && st.detail) lines.push(st.detail)
+      return lines.join('\n')
+    }
     let status = null
     let pushing = false // a manual backup is in flight → nothing may repaint the label until it resolves
     const render = () => {
@@ -556,7 +573,7 @@ export function setupDrafts({ editor, currentSnapshot, applySnapshot, getDocId, 
       const t = status.last_push_ts ? ago(status.last_push_ts) : 'not backed up'
       // cloud icon goes green when everything is pushed (up to date), gray otherwise
       if (btn) btn.classList.toggle('synced', status.ok !== false && !!status.synced)
-      if (txt) txt.title = status.detail || ''
+      if (txt) txt.title = tip(status)
       // the last GitHub upload failed but the drafts are committed on this Mac: amber, not an error
       if (status.ok === false && status.local) show('Saved locally' + (status.unpushed ? ' · not uploaded' : ''), '#b7791f')
       else if (status.ok === false) show('⚠ ' + t, '#c0392b')
@@ -605,7 +622,6 @@ export function setupDrafts({ editor, currentSnapshot, applySnapshot, getDocId, 
           // the server uploads them on the next backup or auto-push (~5 min)
           lastBackupOk = true
           show('Saved locally ✓ · will upload when online', '#b7791f')
-          if (txt) txt.title = res.detail || ''
         } else if (res && res.ok === false) {
           show('⚠ backup failed', '#c0392b')
           if (txt) txt.title = res.detail || ''

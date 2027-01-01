@@ -2722,5 +2722,5 @@ export function setupPublish({ editor, currentSnapshot }) {
   // click the dark backdrop (not the modal) to dismiss
   $('publishOverlay').addEventListener('mousedown', (e) => { if (e.target === $('publishOverlay')) closePublish() })
 
-  return { open: openPublish, publish: doPublish }
+  return { open: openPublish, publish: doPublish, wordCount }
 }

@@ -153,6 +153,13 @@ body.vk-open .surface { padding-bottom: 50vh; }
 
 .doc-title { font-size: 1.6rem; line-height: 1.18; font-weight: 700; text-align: left; margin: 0 0 0.5rem; letter-spacing: -0.01em; }
 .doc-subtitle { font-size: 1.3rem; line-height: 1.4; color: var(--muted); text-align: left; font-weight: 400; margin: 0 0 1.2rem; }
+/* the byline + reading switch readers see here (meta-preview.js) — a preview, never saved */
+.doc-meta { margin: -0.55rem 0 1.5rem; user-select: none; }
+.doc-meta .dm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4em; color: var(--muted); font-size: 0.95rem; }
+.doc-meta .dm-switch { display: inline-flex; margin-top: 0.8rem; padding: 2px; background: rgba(39,50,63,0.06); border-radius: 9px; font: 500 0.8rem/1.2 system-ui, -apple-system, sans-serif; }
+.doc-meta .dm-switch span { padding: 0.38rem 0.75rem; border-radius: 7px; color: var(--muted); white-space: nowrap; }
+.doc-meta .dm-switch span.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(39,50,63,0.14); }
+body.section-focus .doc-meta { display: none; }
 
 .doc-body { font-size: 1.12rem; }
 .doc-body > * { margin: 0 0 1.25rem; }

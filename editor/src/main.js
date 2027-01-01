@@ -11,6 +11,7 @@ import { PoemDates, setPoemDates } from './poem-dates.js'
 import { SectionFocus, setupSectionFocus } from './focus.js'
 import { Figure } from './nodes/figure.js'
 import { Carousel } from './carousel.js'
+import { setupMetaPreview } from './meta-preview.js'
 import { Collapsible } from './nodes/collapsible.js'
 import { Canvas, activeCanvas, canvasToDoc } from './nodes/canvas.js'
 import { setupDiagramChat } from './nodes/diagram-chat.js'
@@ -662,7 +663,8 @@ const toc = setupToc(editor, { focusHeading: (el) => sectionFocus.enterHeading(e
 const wordCount = setupWordCount(editor)
 
 // Publish: build a standalone article and write it to writings/ via File System Access.
-setupPublish({ editor, currentSnapshot })
+const publishApi = setupPublish({ editor, currentSnapshot })
+setupMetaPreview(editor, publishApi.wordCount) // the byline + reading switch readers see, under the subtitle
 
 setupBlockDrag(editor)
 
